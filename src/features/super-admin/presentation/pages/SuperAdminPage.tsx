@@ -4,6 +4,7 @@ import { useAuthStore } from '@/features/auth/presentation/stores/useAuthStore';
 import { removeAuthTokens } from '@/services/api';
 import type { KosLocation, OwnerAccount, SubscriptionStatus } from '../../domain/entities/SuperAdmin';
 import { useSuperAdminStore } from '../store/useSuperAdminStore';
+import { superAdminApiService } from '../../data/services/SuperAdminApiService';
 
 type Filter = 'semua' | SubscriptionStatus | 'hampir_habis';
 type Modal = 'owner' | 'edit-owner' | 'location' | 'extend' | 'status' | 'reset' | 'access' | null;
@@ -154,6 +155,8 @@ export default function SuperAdminPage() {
     const lastExpiry = new Date(selectedLocation.berlaku_sampai);
     const base = lastExpiry.getTime() > Date.now() ? lastExpiry : new Date();
     base.setDate(base.getDate() + days);
+    const durasi = days === 30 ? '1_bulan' : days === 180 ? '6_bulan' : '1_tahun';
+    void superAdminApiService.extendSubscription(selectedLocation.id, { durasi });
     updateLocation(selectedLocation.id, (location) => ({
       ...location,
       status_langganan: 'aktif',
@@ -166,6 +169,7 @@ export default function SuperAdminPage() {
 
   const saveManualExpiry = () => {
     if (!selectedLocation || !manualExpiry) return;
+    void superAdminApiService.extendSubscription(selectedLocation.id, { berlaku_sampai: manualExpiry });
     updateLocation(selectedLocation.id, (location) => ({
       ...location,
       status_langganan: 'aktif',
@@ -191,6 +195,7 @@ export default function SuperAdminPage() {
   const resetPassword = () => {
     if (!selectedLocation) return;
     const password = randomPassword();
+    void superAdminApiService.resetOwnerPassword(selectedLocation.pemilik.id);
     setAccessMessage(`Reset Kata Sandi RekapKos\n\nAlamat: ${window.location.origin}/signin\nEmail: ${selectedLocation.pemilik.email}\nKata sandi sementara baru: ${password}\n\nSegera masuk dan perbarui kata sandi Anda.`);
     setModal('access');
   };

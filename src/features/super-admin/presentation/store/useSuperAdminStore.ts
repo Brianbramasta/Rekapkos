@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { KosLocation, OwnerAccount } from '../../domain/entities/SuperAdmin';
+import { superAdminApiService } from '../../data/services/SuperAdminApiService';
 
 interface SuperAdminState {
   locations: KosLocation[];
@@ -27,17 +28,48 @@ export const useSuperAdminStore = create<SuperAdminState>()(
     (set) => ({
       locations: initialLocations,
       owners: initialOwners,
-      addOwner: (owner) => set((state) => ({ owners: [owner, ...state.owners] })),
-      updateOwner: (ownerId, owner) => set((state) => ({
-        owners: state.owners.map((item) => item.id === ownerId ? owner : item),
-        locations: state.locations.map((location) =>
-          location.pemilik.id === ownerId ? { ...location, pemilik: owner } : location,
-        ),
-      })),
-      addLocation: (location) => set((state) => ({ locations: [location, ...state.locations] })),
-      updateLocation: (locationId, updater) => set((state) => ({
-        locations: state.locations.map((location) => location.id === locationId ? updater(location) : location),
-      })),
+      addOwner: (owner) => {
+        void superAdminApiService.createOwner({
+          nama: owner.nama,
+          email: owner.email,
+          nomor_wa: owner.nomor_wa,
+        });
+        set((state) => ({ owners: [owner, ...state.owners] }));
+      },
+      updateOwner: (ownerId, owner) => {
+        void superAdminApiService.updateOwner(ownerId, owner);
+        set((state) => ({
+          owners: state.owners.map((item) => item.id === ownerId ? owner : item),
+          locations: state.locations.map((location) =>
+            location.pemilik.id === ownerId ? { ...location, pemilik: owner } : location,
+          ),
+        }));
+      },
+      addLocation: (location) => {
+        void superAdminApiService.createLocation({
+          user_id: location.pemilik.id,
+          nama: location.nama,
+          nama_bank: '',
+          nomor_rekening: '',
+          atas_nama_rekening: location.pemilik.nama,
+          tanggal_jatuh_tempo_default: 5,
+        });
+        set((state) => ({ locations: [location, ...state.locations] }));
+      },
+      updateLocation: (locationId, updater) => {
+        set((state) => {
+          const nextLocations = state.locations.map((location) =>
+            location.id === locationId ? updater(location) : location,
+          );
+          const updated = nextLocations.find((location) => location.id === locationId);
+          if (updated) {
+            if (updated.status_langganan === 'aktif' || updated.status_langganan === 'nonaktif') {
+              void superAdminApiService.updateSubscriptionStatus(locationId, updated.status_langganan);
+            }
+          }
+          return { locations: nextLocations };
+        });
+      },
     }),
     { name: 'rekapkos_superadmin_demo' },
   ),

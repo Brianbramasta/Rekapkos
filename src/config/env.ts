@@ -3,6 +3,7 @@ export const env = {
   apiPrefix: import.meta.env.VITE_API_PREFIX ?? '',
   appEnv: import.meta.env.VITE_APP_ENV ?? '',
   adminContact: import.meta.env.VITE_ADMIN_CONTACT ?? '',
+  mockup: String(import.meta.env.VITE_MOCKUP ?? 'true').toLowerCase() === 'true',
 };
 
 export default env;

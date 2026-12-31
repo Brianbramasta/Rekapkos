@@ -1,0 +1,115 @@
+import apiService from '@/services/api';
+import { env } from '@/config/env';
+import type { KosLocation, OwnerAccount } from '../../domain/entities/SuperAdmin';
+
+const mockDelay = async () => {
+  await new Promise((resolve) => window.setTimeout(resolve, 300));
+};
+
+export class SuperAdminApiService {
+  isMockup = () => env.mockup;
+
+  async getKos(params?: { status_langganan?: string; search?: string }) {
+    if (this.isMockup()) {
+      await mockDelay();
+      const saved = localStorage.getItem('rekapkos_superadmin_demo');
+      if (!saved) return null;
+      const parsed = JSON.parse(saved) as { state?: { locations?: KosLocation[] } };
+      return parsed.state?.locations ?? [];
+    }
+    const query = new URLSearchParams();
+    if (params?.status_langganan) query.set('status_langganan', params.status_langganan);
+    if (params?.search) query.set('search', params.search);
+    const suffix = query.size ? `?${query.toString()}` : '';
+    const response = await apiService.get<{ kos: KosLocation[] }>(`/admin/kos${suffix}`);
+    return response.data.kos;
+  }
+
+  async getOwners(search?: string) {
+    if (this.isMockup()) {
+      await mockDelay();
+      const saved = localStorage.getItem('rekapkos_superadmin_demo');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved) as { state?: { owners?: OwnerAccount[] } };
+      const owners = parsed.state?.owners ?? [];
+      if (!search) return owners;
+      return owners.filter((owner) =>
+        `${owner.nama} ${owner.nomor_wa}`.toLowerCase().includes(search.toLowerCase()),
+      );
+    }
+    const suffix = search ? `?search=${encodeURIComponent(search)}` : '';
+    const response = await apiService.get<OwnerAccount[]>(`/admin/pemilik${suffix}`);
+    return response.data;
+  }
+
+  async createOwner(payload: {
+    nama: string;
+    email: string;
+    nomor_wa: string;
+    password?: string;
+  }) {
+    if (this.isMockup()) {
+      await mockDelay();
+      return null;
+    }
+    const response = await apiService.post<{ pemilik: OwnerAccount; password_sementara: string }>('/admin/pemilik', payload);
+    return response.data;
+  }
+
+  async updateOwner(ownerId: string, payload: Partial<OwnerAccount>) {
+    if (this.isMockup()) {
+      await mockDelay();
+      return null;
+    }
+    const response = await apiService.patch<OwnerAccount>(`/admin/pemilik/${ownerId}`, payload);
+    return response.data;
+  }
+
+  async resetOwnerPassword(ownerId: string) {
+    if (this.isMockup()) {
+      await mockDelay();
+      return null;
+    }
+    const response = await apiService.post<{ password_sementara: string }>(`/admin/pemilik/${ownerId}/reset-password`);
+    return response.data;
+  }
+
+  async createLocation(payload: {
+    user_id: string;
+    nama: string;
+    nama_bank?: string;
+    nomor_rekening?: string;
+    atas_nama_rekening?: string;
+    tanggal_jatuh_tempo_default: number;
+  }) {
+    if (this.isMockup()) {
+      await mockDelay();
+      return null;
+    }
+    const response = await apiService.post<KosLocation>('/admin/kos', payload);
+    return response.data;
+  }
+
+  async extendSubscription(kosId: string, payload: {
+    durasi?: '1_bulan' | '6_bulan' | '1_tahun';
+    berlaku_sampai?: string;
+  }) {
+    if (this.isMockup()) {
+      await mockDelay();
+      return null;
+    }
+    const response = await apiService.patch<KosLocation>(`/admin/kos/${kosId}/perpanjang`, payload);
+    return response.data;
+  }
+
+  async updateSubscriptionStatus(kosId: string, status_langganan: 'aktif' | 'nonaktif') {
+    if (this.isMockup()) {
+      await mockDelay();
+      return null;
+    }
+    const response = await apiService.patch<KosLocation>(`/admin/kos/${kosId}/status`, { status_langganan });
+    return response.data;
+  }
+}
+
+export const superAdminApiService = new SuperAdminApiService();

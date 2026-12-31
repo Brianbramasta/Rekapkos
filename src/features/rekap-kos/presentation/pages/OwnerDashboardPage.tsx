@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRekapKosStore } from '../store/useRekapKosStore';
+import { rekapKosApiService } from '../../data/services/RekapKosApiService';
 import { UseAuth } from '@/features/auth/presentation/hooks/UseAuth';
 import type { Kos, PaymentStatus, Room } from '../../domain/entities/RekapKos';
 
@@ -233,6 +234,13 @@ export default function OwnerDashboardPage() {
     const current = state.rooms.find((room) => room.id === fillRoomId);
     if (!current || !tenantName.trim() || !tenantWa.trim()) return;
     const dueDay = Math.min(28, Math.max(1, tenantDueDay));
+    void rekapKosApiService.fillTenant(state.kos.id ?? '', fillRoomId, {
+      nama: tenantName.trim(),
+      nomor_wa: tenantWa.trim(),
+      tanggal_masuk: tenantEntryDate,
+      tanggal_jatuh_tempo: dueDay,
+      buat_tagihan_bulan_ini: createBillWithTenant,
+    });
     updateRoom(fillRoomId, {
       ...current,
       penghuni: {
@@ -255,6 +263,12 @@ export default function OwnerDashboardPage() {
     const current = state.rooms.find((room) => room.id === editTenantRoomId);
     if (!current?.penghuni || !tenantName.trim() || !tenantWa.trim()) return;
     const dueDay = Math.min(28, Math.max(1, tenantDueDay));
+    void rekapKosApiService.updateTenant(state.kos.id ?? '', editTenantRoomId, {
+      nama: tenantName.trim(),
+      nomor_wa: tenantWa.trim(),
+      tanggal_masuk: tenantEntryDate,
+      tanggal_jatuh_tempo: dueDay,
+    });
     updateRoom(editTenantRoomId, {
       ...current,
       penghuni: {

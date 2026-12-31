@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRekapKosStore } from '../store/useRekapKosStore';
+import { rekapKosApiService } from '../../data/services/RekapKosApiService';
 
 const formatRupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
@@ -14,6 +16,10 @@ export default function TenantPaymentPage() {
   const [fileName, setFileName] = useState('');
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    if (token) void rekapKosApiService.getTenantRoom(token);
+  }, [token]);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -51,6 +57,18 @@ export default function TenantPaymentPage() {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setSending(true);
+    const form = new FormData();
+    form.append('nominal_transfer', String(amount));
+    form.append('catatan', note || 'Sudah transfer sesuai nominal.');
+    if (proofUrl) {
+      const match = /^data:(.+);base64,(.+)$/.exec(proofUrl);
+      if (match) {
+        const binary = atob(match[2]);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        form.append('foto', new Blob([bytes], { type: match[1] }), fileName || 'bukti-transfer.jpg');
+      }
+    }
+    if (token) void rekapKosApiService.submitProof(token, form);
     window.setTimeout(() => {
       submitProof(room.id, { nominal: amount, catatan: note || 'Sudah transfer sesuai nominal.', url: proofUrl || room.bukti?.url || '' });
       setSending(false);
