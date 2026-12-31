@@ -32,7 +32,15 @@ export class RekapKosApiService {
     }
     const query = periodeBulan ? `?periode_bulan=${encodeURIComponent(periodeBulan)}` : '';
     const response = await apiService.get(`/owner/kos/${kosId}/dashboard${query}`);
-    return response.data;
+    const payload = response as unknown as
+      | {
+          periode_bulan?: string;
+          ringkasan?: Record<string, number>;
+          kamar?: unknown[];
+        }
+      | { data?: { periode_bulan?: string; ringkasan?: Record<string, number>; kamar?: unknown[] } };
+    if ('data' in payload && payload.data) return payload.data;
+    return payload;
   }
 
   async updateKos(kosId: string, payload: Partial<Kos>): Promise<Kos> {
