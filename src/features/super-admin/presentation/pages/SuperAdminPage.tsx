@@ -49,11 +49,11 @@ export default function SuperAdminPage() {
   };
 
   const counts = useMemo(() => {
-    const soon = locations.filter((location) =>
-      location.status_langganan === 'nonaktif' ||
-      (location.status_langganan !== 'nonaktif' &&
-        (new Date(location.berlaku_sampai).getTime() - Date.now()) / 86400000 < 7),
-    ).length;
+    const soon = locations.filter((location) => {
+      if (location.status_langganan === 'nonaktif') return true;
+      const daysLeft = (new Date(location.berlaku_sampai).getTime() - Date.now()) / 86400000;
+      return daysLeft < 7;
+    }).length;
     return {
       uji_coba: locations.filter((location) => location.status_langganan === 'uji_coba').length,
       aktif: locations.filter((location) => location.status_langganan === 'aktif').length,
@@ -131,7 +131,7 @@ export default function SuperAdminPage() {
   const saveLocation = () => {
     const owner = owners.find((item) => item.id === selectedOwnerId);
     if (!owner || !locationName.trim()) return;
-    const slug = `${locationName.trim().toLower().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Math.random().toString(36).slice(2, 5)}`;
+    const slug = `${locationName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Math.random().toString(36).slice(2, 5)}`;
     const expiry = new Date();
     expiry.setDate(expiry.getDate() + 30);
     addLocation({
