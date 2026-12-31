@@ -1,19 +1,38 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/presentation/stores/useAuthStore';
 import { removeAuthTokens } from '@/services/api';
 import type { KosLocation, OwnerAccount, SubscriptionStatus } from '../../domain/entities/SuperAdmin';
 import { useSuperAdminStore } from '../store/useSuperAdminStore';
 import { superAdminApiService } from '../../data/services/SuperAdminApiService';
+import { env } from '@/config/env';
 
 type Filter = 'semua' | SubscriptionStatus | 'hampir_habis';
 type Modal = 'owner' | 'edit-owner' | 'location' | 'extend' | 'status' | 'reset' | 'access' | null;
 
-const formatDate = (value: string) => new Intl.DateTimeFormat('id-ID', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-}).format(new Date(`${value}T00:00:00`));
+const formatDate = (value?: string | null) => {
+  if (!value) return '-';
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value}T00:00:00`
+    : value;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+};
+
+const getDaysUntil = (value?: string | null) => {
+  if (!value) return Number.POSITIVE_INFINITY;
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value}T00:00:00`
+    : value;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
+  return (date.getTime() - Date.now()) / 86400000;
+};
 
 const randomPassword = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -23,7 +42,7 @@ const randomPassword = () => {
 export default function SuperAdminPage() {
   const navigate = useNavigate();
   const setUser = useAuthStore((state) => state.setUser);
-  const { locations, owners, addOwner, updateOwner, addLocation, updateLocation } = useSuperAdminStore();
+  const { locations, owners, addOwner, updateOwner, addLocation, updateLocation, setLocations, setOwners } = useSuperAdminStore();
   const [filter, setFilter] = useState<Filter>('semua');
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<Modal>(null);
@@ -44,6 +63,17 @@ export default function SuperAdminPage() {
   const [accessMessage, setAccessMessage] = useState('');
   const [editingOwner, setEditingOwner] = useState<OwnerAccount | null>(null);
 
+  useEffect(() => {
+    if (env.mockup) return;
+    void Promise.all([
+      superAdminApiService.getKos(),
+      superAdminApiService.getOwners(),
+    ]).then(([locationData, ownerData]) => {
+      if (Array.isArray(locationData)) setLocations(locationData);
+      if (Array.isArray(ownerData)) setOwners(ownerData);
+    });
+  }, [setLocations, setOwners]);
+
   const showToast = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 2400);
@@ -52,7 +82,7 @@ export default function SuperAdminPage() {
   const counts = useMemo(() => {
     const soon = locations.filter((location) => {
       if (location.status_langganan === 'nonaktif') return true;
-      const daysLeft = (new Date(location.berlaku_sampai).getTime() - Date.now()) / 86400000;
+      const daysLeft = getDaysUntil(location.berlaku_sampai);
       return daysLeft < 7;
     }).length;
     return {
@@ -70,7 +100,7 @@ export default function SuperAdminPage() {
     if (!matchesSearch) return false;
     if (filter === 'semua') return true;
     if (filter === 'hampir_habis') {
-      const daysLeft = (new Date(location.berlaku_sampai).getTime() - Date.now()) / 86400000;
+      const daysLeft = getDaysUntil(location.berlaku_sampai);
       return location.status_langganan === 'nonaktif' || daysLeft < 7;
     }
     return location.status_langganan === filter;
@@ -95,8 +125,21 @@ export default function SuperAdminPage() {
     setModal('location');
   };
 
-  const saveOwner = () => {
+  const saveOwner = async () => {
     if (!ownerName.trim() || !ownerEmail.trim() || !ownerWa.trim()) return;
+    if (!env.mockup) {
+      const created = await superAdminApiService.createOwner({
+        nama: ownerName.trim(),
+        email: ownerEmail.trim(),
+        nomor_wa: ownerWa.trim(),
+        password: ownerPassword,
+      });
+      if (!created) return;
+      addOwner(created.pemilik);
+      setAccessMessage(`Akses Masuk RekapKos\n\nAlamat: ${window.location.origin}/signin\nEmail: ${created.pemilik.email}\nKata sandi sementara: ${created.password_sementara}\n\nSegera masuk dan perbarui kata sandi Anda.`);
+      setModal('access');
+      return;
+    }
     const newOwner = {
       id: `u${Date.now()}`,
       nama: ownerName.trim(),
@@ -129,9 +172,28 @@ export default function SuperAdminPage() {
     showToast('Data pemilik berhasil diperbarui.');
   };
 
-  const saveLocation = () => {
+  const saveLocation = async () => {
     const owner = owners.find((item) => item.id === selectedOwnerId);
     if (!owner || !locationName.trim()) return;
+    if (!env.mockup) {
+      await superAdminApiService.createLocation({
+        user_id: owner.id,
+        nama: locationName.trim(),
+        nama_bank: locationBank,
+        nomor_rekening: locationAccount,
+        atas_nama_rekening: locationAccountName,
+        tanggal_jatuh_tempo_default: dueDay,
+      });
+      const [locationsData, ownersData] = await Promise.all([
+        superAdminApiService.getKos(),
+        superAdminApiService.getOwners(),
+      ]);
+      if (Array.isArray(locationsData)) setLocations(locationsData);
+      if (Array.isArray(ownersData)) setOwners(ownersData);
+      setModal(null);
+      showToast('Lokasi kos berhasil ditambahkan.');
+      return;
+    }
     const slug = `${locationName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Math.random().toString(36).slice(2, 5)}`;
     const expiry = new Date();
     expiry.setDate(expiry.getDate() + 30);
@@ -152,8 +214,14 @@ export default function SuperAdminPage() {
 
   const extendSubscription = (days: number) => {
     if (!selectedLocation) return;
-    const lastExpiry = new Date(selectedLocation.berlaku_sampai);
-    const base = lastExpiry.getTime() > Date.now() ? lastExpiry : new Date();
+    const expiryValue = selectedLocation.berlaku_sampai;
+    const normalizedExpiry = expiryValue && /^\d{4}-\d{2}-\d{2}$/.test(expiryValue)
+      ? `${expiryValue}T00:00:00`
+      : expiryValue;
+    const lastExpiry = normalizedExpiry ? new Date(normalizedExpiry) : new Date();
+    const base = Number.isNaN(lastExpiry.getTime()) || lastExpiry.getTime() <= Date.now()
+      ? new Date()
+      : lastExpiry;
     base.setDate(base.getDate() + days);
     const durasi = days === 30 ? '1_bulan' : days === 180 ? '6_bulan' : '1_tahun';
     void superAdminApiService.extendSubscription(selectedLocation.id, { durasi });
@@ -192,10 +260,15 @@ export default function SuperAdminPage() {
     showToast(nextStatus === 'nonaktif' ? 'Kos dinonaktifkan.' : 'Kos diaktifkan kembali.');
   };
 
-  const resetPassword = () => {
+  const resetPassword = async () => {
     if (!selectedLocation) return;
-    const password = randomPassword();
-    void superAdminApiService.resetOwnerPassword(selectedLocation.pemilik.id);
+    let password = randomPassword();
+    if (!env.mockup) {
+      const result = await superAdminApiService.resetOwnerPassword(selectedLocation.pemilik.id);
+      if (result?.password_sementara) {
+        password = result.password_sementara;
+      }
+    }
     setAccessMessage(`Reset Kata Sandi RekapKos\n\nAlamat: ${window.location.origin}/signin\nEmail: ${selectedLocation.pemilik.email}\nKata sandi sementara baru: ${password}\n\nSegera masuk dan perbarui kata sandi Anda.`);
     setModal('access');
   };

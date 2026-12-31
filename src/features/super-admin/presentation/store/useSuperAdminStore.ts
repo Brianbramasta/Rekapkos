@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { KosLocation, OwnerAccount } from '../../domain/entities/SuperAdmin';
 import { superAdminApiService } from '../../data/services/SuperAdminApiService';
+import { env } from '@/config/env';
 
 interface SuperAdminState {
   locations: KosLocation[];
@@ -10,6 +11,8 @@ interface SuperAdminState {
   updateOwner: (ownerId: string, owner: OwnerAccount) => void;
   addLocation: (location: KosLocation) => void;
   updateLocation: (locationId: string, updater: (location: KosLocation) => KosLocation) => void;
+  setLocations: (locations: KosLocation[]) => void;
+  setOwners: (owners: OwnerAccount[]) => void;
 }
 
 const initialOwners: OwnerAccount[] = [
@@ -26,9 +29,13 @@ const initialLocations: KosLocation[] = [
 export const useSuperAdminStore = create<SuperAdminState>()(
   persist(
     (set) => ({
-      locations: initialLocations,
-      owners: initialOwners,
+      locations: env.mockup ? initialLocations : [],
+      owners: env.mockup ? initialOwners : [],
       addOwner: (owner) => {
+        if (!env.mockup) {
+          set((state) => ({ owners: [owner, ...state.owners] }));
+          return;
+        }
         void superAdminApiService.createOwner({
           nama: owner.nama,
           email: owner.email,
@@ -46,6 +53,7 @@ export const useSuperAdminStore = create<SuperAdminState>()(
         }));
       },
       addLocation: (location) => {
+        if (!env.mockup) return;
         void superAdminApiService.createLocation({
           user_id: location.pemilik.id,
           nama: location.nama,
@@ -70,7 +78,14 @@ export const useSuperAdminStore = create<SuperAdminState>()(
           return { locations: nextLocations };
         });
       },
+      setLocations: (locations) => set({ locations }),
+      setOwners: (owners) => set({ owners }),
     }),
-    { name: 'rekapkos_superadmin_demo' },
+    {
+      name: 'rekapkos_superadmin_demo',
+      merge: (persisted, current) => env.mockup
+        ? { ...current, ...(persisted as Partial<SuperAdminState>) }
+        : current,
+    },
   ),
 );

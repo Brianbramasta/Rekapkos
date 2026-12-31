@@ -16,7 +16,8 @@ export class RekapKosApiService {
       return state?.kos_options?.length ? state.kos_options : state?.kos ? [state.kos] : [];
     }
     const response = await apiService.get<Kos[]>('/owner/kos');
-    return response.data;
+    const payload = response as unknown as Kos[] | { data?: Kos[] };
+    return Array.isArray(payload) ? payload : payload.data ?? [];
   }
 
   async getDashboard(kosId: string, periodeBulan?: string) {

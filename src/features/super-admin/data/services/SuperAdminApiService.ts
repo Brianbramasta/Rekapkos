@@ -22,7 +22,10 @@ export class SuperAdminApiService {
     if (params?.search) query.set('search', params.search);
     const suffix = query.size ? `?${query.toString()}` : '';
     const response = await apiService.get<{ kos: KosLocation[] }>(`/admin/kos${suffix}`);
-    return response.data.kos;
+    const payload = response as unknown as KosLocation[] | { data?: KosLocation[]; kos?: KosLocation[] };
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload.kos)) return payload.kos;
+    return payload.data ?? [];
   }
 
   async getOwners(search?: string) {
@@ -39,7 +42,12 @@ export class SuperAdminApiService {
     }
     const suffix = search ? `?search=${encodeURIComponent(search)}` : '';
     const response = await apiService.get<OwnerAccount[]>(`/admin/pemilik${suffix}`);
-    return response.data;
+    const payload = response as unknown as OwnerAccount[] | { data?: OwnerAccount[] };
+    const owners = Array.isArray(payload) ? payload : payload.data ?? [];
+    if (!search) return owners;
+    return owners.filter((owner) =>
+      `${owner.nama} ${owner.nomor_wa}`.toLowerCase().includes(search.toLowerCase()),
+    );
   }
 
   async createOwner(payload: {
@@ -53,7 +61,10 @@ export class SuperAdminApiService {
       return null;
     }
     const response = await apiService.post<{ pemilik: OwnerAccount; password_sementara: string }>('/admin/pemilik', payload);
-    return response.data;
+    const payloadResponse = response as unknown as
+      | { pemilik: OwnerAccount; password_sementara: string }
+      | { data?: { pemilik: OwnerAccount; password_sementara: string } };
+    return 'pemilik' in payloadResponse ? payloadResponse : payloadResponse.data ?? null;
   }
 
   async updateOwner(ownerId: string, payload: Partial<OwnerAccount>) {
@@ -62,7 +73,8 @@ export class SuperAdminApiService {
       return null;
     }
     const response = await apiService.patch<OwnerAccount>(`/admin/pemilik/${ownerId}`, payload);
-    return response.data;
+    const payloadResponse = response as unknown as OwnerAccount | { data?: OwnerAccount };
+    return 'id' in payloadResponse ? payloadResponse : payloadResponse.data ?? null;
   }
 
   async resetOwnerPassword(ownerId: string) {
@@ -71,7 +83,8 @@ export class SuperAdminApiService {
       return null;
     }
     const response = await apiService.post<{ password_sementara: string }>(`/admin/pemilik/${ownerId}/reset-password`);
-    return response.data;
+    const payloadResponse = response as unknown as { password_sementara: string } | { data?: { password_sementara: string } };
+    return 'password_sementara' in payloadResponse ? payloadResponse : payloadResponse.data ?? null;
   }
 
   async createLocation(payload: {
@@ -87,7 +100,8 @@ export class SuperAdminApiService {
       return null;
     }
     const response = await apiService.post<KosLocation>('/admin/kos', payload);
-    return response.data;
+    const payloadResponse = response as unknown as KosLocation | { data?: KosLocation };
+    return 'id' in payloadResponse ? payloadResponse : payloadResponse.data ?? null;
   }
 
   async extendSubscription(kosId: string, payload: {
@@ -99,7 +113,8 @@ export class SuperAdminApiService {
       return null;
     }
     const response = await apiService.patch<KosLocation>(`/admin/kos/${kosId}/perpanjang`, payload);
-    return response.data;
+    const payloadResponse = response as unknown as KosLocation | { data?: KosLocation };
+    return 'id' in payloadResponse ? payloadResponse : payloadResponse.data ?? null;
   }
 
   async updateSubscriptionStatus(kosId: string, status_langganan: 'aktif' | 'nonaktif') {
@@ -108,7 +123,8 @@ export class SuperAdminApiService {
       return null;
     }
     const response = await apiService.patch<KosLocation>(`/admin/kos/${kosId}/status`, { status_langganan });
-    return response.data;
+    const payloadResponse = response as unknown as KosLocation | { data?: KosLocation };
+    return 'id' in payloadResponse ? payloadResponse : payloadResponse.data ?? null;
   }
 }
 
