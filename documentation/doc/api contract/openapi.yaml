@@ -1,0 +1,1066 @@
+openapi: 3.1.0
+info:
+  title: RekapKos API
+  version: 1.0.0
+  description: |
+    REST API untuk RekapKos v1.0.
+
+    - Pemilik mengelola kos, kamar, penghuni, tagihan, dan bukti transfer.
+    - Penghuni mengakses halaman kamar melalui token tanpa login.
+    - Super admin mengelola pemilik, lokasi kos, dan langganan.
+servers:
+  - url: https://api.rekapkos.id/api
+    description: Production
+  - url: http://localhost:8000/api
+    description: Local Laravel development
+
+tags:
+  - name: Authentication
+  - name: Owner
+  - name: Tenant
+  - name: Admin
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login pemilik atau super admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Sesi login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout dan cabut sesi
+      responses:
+        '204':
+          description: Logout berhasil
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Perbarui access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Access token baru
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+
+  /owner/kos:
+    get:
+      tags: [Owner]
+      summary: Daftar dan lokasi kos milik pemilik yang sedang login
+      responses:
+        '200':
+          description: Daftar kos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Kos'
+
+  /owner/kos/{kosId}:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    get:
+      tags: [Owner]
+      summary: Detail kos
+      responses:
+        '200':
+          description: Detail kos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kos'
+    patch:
+      tags: [Owner]
+      summary: Perbarui data kos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KosUpdate'
+      responses:
+        '200':
+          description: Kos diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kos'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /owner/kos/{kosId}/dashboard:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    get:
+      tags: [Owner]
+      summary: Ringkasan dashboard papan kamar berdasarkan periode
+      parameters:
+        - name: periode_bulan
+          in: query
+          required: false
+          description: Periode YYYY-MM. Default periode berjalan.
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: '2026-12'
+      responses:
+        '200':
+          description: Ringkasan dan daftar kamar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardOwner'
+
+  /owner/kos/{kosId}/rooms:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    get:
+      tags: [Owner]
+      summary: Daftar kamar
+      responses:
+        '200':
+          description: Daftar kamar
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+    post:
+      tags: [Owner]
+      summary: Tambah kamar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomCreate'
+      responses:
+        '201':
+          description: Kamar dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /owner/kos/{kosId}/rooms/{roomId}:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+      - $ref: '#/components/parameters/RoomId'
+    patch:
+      tags: [Owner]
+      summary: Ubah data kamar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomUpdate'
+      responses:
+        '200':
+          description: Kamar diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+
+  /owner/kos/{kosId}/rooms/{roomId}/tenant:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+      - $ref: '#/components/parameters/RoomId'
+    post:
+      tags: [Owner]
+      summary: Isi penghuni baru pada kamar kosong
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantCreate'
+      responses:
+        '201':
+          description: Penghuni aktif dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Owner]
+      summary: Ubah data penghuni aktif
+      description: Tidak mengubah token_kamar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantUpdate'
+      responses:
+        '200':
+          description: Data penghuni diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+
+  /owner/kos/{kosId}/rooms/{roomId}/checkout:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+      - $ref: '#/components/parameters/RoomId'
+    post:
+      tags: [Owner]
+      summary: Checkout penghuni lama dan ganti token kamar dalam satu transaksi
+      responses:
+        '200':
+          description: Penghuni keluar dan token baru dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+
+  /owner/kos/{kosId}/bills/generate:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    post:
+      tags: [Owner]
+      summary: Buat tagihan periode berjalan untuk semua penghuni aktif
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                periode_bulan:
+                  type: string
+                  pattern: '^\d{4}-\d{2}$'
+                  example: '2026-12'
+      responses:
+        '200':
+          description: Tagihan dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  generated:
+                    type: integer
+                  skipped:
+                    type: integer
+
+  /owner/kos/{kosId}/rooms/{roomId}/history:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+      - $ref: '#/components/parameters/RoomId'
+    get:
+      tags: [Owner]
+      summary: Riwayat 6-12 bulan untuk penghuni aktif kamar
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 6
+            maximum: 12
+            default: 12
+      responses:
+        '200':
+          description: Riwayat pembayaran penghuni aktif
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tagihan'
+
+  /owner/bills/{billId}/proofs/{proofId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/BillId'
+      - $ref: '#/components/parameters/ProofId'
+    post:
+      tags: [Owner]
+      summary: Terima bukti pembayaran dan tandai tagihan lunas
+      responses:
+        '200':
+          description: Bukti diterima
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tagihan'
+
+  /owner/bills/{billId}/proofs/{proofId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/BillId'
+      - $ref: '#/components/parameters/ProofId'
+    post:
+      tags: [Owner]
+      summary: Tolak bukti pembayaran
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alasan_tolak]
+              properties:
+                alasan_tolak:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Bukti ditolak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tagihan'
+
+  /owner/kos/{kosId}/export.csv:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    get:
+      tags: [Owner]
+      summary: Ekspor rekap bulanan sebagai CSV
+      parameters:
+        - name: periode_bulan
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      responses:
+        '200':
+          description: File CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+
+  /k/{roomToken}:
+    parameters:
+      - $ref: '#/components/parameters/RoomToken'
+    get:
+      tags: [Tenant]
+      summary: Buka halaman kamar tanpa login
+      responses:
+        '200':
+          description: Informasi kamar dan tagihan aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantRoomView'
+        '404':
+          $ref: '#/components/responses/InactiveToken'
+
+  /k/{roomToken}/proof:
+    parameters:
+      - $ref: '#/components/parameters/RoomToken'
+    post:
+      tags: [Tenant]
+      summary: Unggah bukti transfer penghuni
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto, nominal_transfer]
+              properties:
+                foto:
+                  type: string
+                  format: binary
+                  description: Foto dikompres maksimal lebar 1000px sebelum dikirim.
+                nominal_transfer:
+                  type: integer
+                  minimum: 1
+                catatan:
+                  type: string
+                  maxLength: 500
+      responses:
+        '201':
+          description: Bukti masuk dan menunggu verifikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentProof'
+        '404':
+          $ref: '#/components/responses/InactiveToken'
+
+  /admin/kos:
+    get:
+      tags: [Admin]
+      summary: Ringkasan dan daftar lokasi kos
+      parameters:
+        - name: status_langganan
+          in: query
+          schema:
+            type: string
+            enum: [uji_coba, aktif, nonaktif]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ringkasan admin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uji_coba:
+                    type: integer
+                  aktif:
+                    type: integer
+                  hampir_habis_atau_nonaktif:
+                    type: integer
+                  kos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminKos'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Tambah lokasi kos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminKosCreate'
+      responses:
+        '201':
+          description: Lokasi kos dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminKos'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /admin/pemilik:
+    get:
+      tags: [Admin]
+      summary: Cari pemilik untuk dropdown tambah kos
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daftar ringkas pemilik
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnerAccount'
+    post:
+      tags: [Admin]
+      summary: Tambah akun pemilik
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnerCreate'
+      responses:
+        '201':
+          description: Pemilik dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pemilik:
+                    $ref: '#/components/schemas/OwnerAccount'
+                  password_sementara:
+                    type: string
+
+  /admin/pemilik/{ownerId}:
+    parameters:
+      - $ref: '#/components/parameters/OwnerId'
+    patch:
+      tags: [Admin]
+      summary: Ubah data pemilik
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnerUpdate'
+      responses:
+        '200':
+          description: Pemilik diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerAccount'
+
+  /admin/pemilik/{ownerId}/reset-password:
+    parameters:
+      - $ref: '#/components/parameters/OwnerId'
+    post:
+      tags: [Admin]
+      summary: Reset kata sandi pemilik
+      responses:
+        '200':
+          description: Kata sandi sementara baru
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  password_sementara:
+                    type: string
+
+  /admin/kos/{kosId}/perpanjang:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    patch:
+      tags: [Admin]
+      summary: Perpanjang langganan kos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                durasi:
+                  type: string
+                  enum: [1_bulan, 6_bulan, 1_tahun]
+                berlaku_sampai:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: Langganan diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminKos'
+
+  /admin/kos/{kosId}/status:
+    parameters:
+      - $ref: '#/components/parameters/KosId'
+    patch:
+      tags: [Admin]
+      summary: Aktifkan atau nonaktifkan kos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status_langganan]
+              properties:
+                status_langganan:
+                  type: string
+                  enum: [aktif, nonaktif]
+      responses:
+        '200':
+          description: Status diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminKos'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    KosId:
+      name: kosId
+      in: path
+      required: true
+      schema:
+        type: string
+    RoomId:
+      name: roomId
+      in: path
+      required: true
+      schema:
+        type: string
+    RoomToken:
+      name: roomToken
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 12
+        maxLength: 16
+    BillId:
+      name: billId
+      in: path
+      required: true
+      schema:
+        type: string
+    ProofId:
+      name: proofId
+      in: path
+      required: true
+      schema:
+        type: string
+    OwnerId:
+      name: ownerId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+    ValidationError:
+      description: Data permintaan tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Akun tidak memiliki hak admin
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InactiveToken:
+      description: Token kamar tidak aktif atau sudah diganti
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    AuthSession:
+      type: object
+      required: [user, access_token]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      required: [id, nama, email, is_admin]
+      properties:
+        id:
+          type: string
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        is_admin:
+          type: boolean
+
+    Kos:
+      type: object
+      required: [id, nama, nama_pemilik, slug, nama_bank, nomor_rekening, atas_nama_rekening, tanggal_jatuh_tempo_default]
+      properties:
+        id:
+          type: string
+        nama:
+          type: string
+        nama_pemilik:
+          type: string
+        slug:
+          type: string
+        nomor_wa:
+          type: string
+        nama_bank:
+          type: string
+        nomor_rekening:
+          type: string
+        atas_nama_rekening:
+          type: string
+        tanggal_jatuh_tempo_default:
+          type: integer
+          minimum: 1
+          maximum: 28
+        status_langganan:
+          type: string
+          enum: [uji_coba, aktif, nonaktif]
+
+    KosUpdate:
+      type: object
+      properties:
+        nama:
+          type: string
+        nama_pemilik:
+          type: string
+        nomor_wa:
+          type: string
+        nama_bank:
+          type: string
+        nomor_rekening:
+          type: string
+        atas_nama_rekening:
+          type: string
+        tanggal_jatuh_tempo_default:
+          type: integer
+          minimum: 1
+          maximum: 28
+
+    Room:
+      type: object
+      required: [id, nama_kamar, tarif_bulanan, tanggal_jatuh_tempo, token_kamar, status]
+      properties:
+        id:
+          type: string
+        nama_kamar:
+          type: string
+        tarif_bulanan:
+          type: integer
+          minimum: 0
+        tanggal_jatuh_tempo:
+          type: integer
+          minimum: 1
+          maximum: 28
+        token_kamar:
+          type: string
+          minLength: 12
+          maxLength: 16
+          readOnly: true
+        status:
+          type: string
+          enum: [kosong, belum_bayar, menunggu_cek, lunas]
+        penghuni:
+          $ref: '#/components/schemas/Tenant'
+
+    RoomCreate:
+      type: object
+      required: [nama_kamar, tarif_bulanan]
+      properties:
+        nama_kamar:
+          type: string
+        tarif_bulanan:
+          type: integer
+          minimum: 0
+        tanggal_jatuh_tempo:
+          type: integer
+          minimum: 1
+          maximum: 28
+
+    RoomUpdate:
+      type: object
+      properties:
+        nama_kamar:
+          type: string
+        tarif_bulanan:
+          type: integer
+          minimum: 0
+        tanggal_jatuh_tempo:
+          type: integer
+          minimum: 1
+          maximum: 28
+
+    Tenant:
+      type: object
+      required: [id, nama, nomor_wa, status_aktif, tanggal_masuk]
+      properties:
+        id:
+          type: string
+        nama:
+          type: string
+        nomor_wa:
+          type: string
+        status_aktif:
+          type: string
+          enum: [aktif, keluar]
+        tanggal_masuk:
+          type: string
+          format: date
+        tanggal_keluar:
+          type: string
+          format: date
+          nullable: true
+
+    TenantCreate:
+      type: object
+      required: [nama, nomor_wa]
+      properties:
+        nama:
+          type: string
+        nomor_wa:
+          type: string
+        tanggal_masuk:
+          type: string
+          format: date
+        tanggal_jatuh_tempo:
+          type: integer
+          minimum: 1
+          maximum: 28
+        buat_tagihan_bulan_ini:
+          type: boolean
+          default: true
+
+    TenantUpdate:
+      type: object
+      required: [nama, nomor_wa]
+      properties:
+        nama:
+          type: string
+        nomor_wa:
+          type: string
+        tanggal_masuk:
+          type: string
+          format: date
+        tanggal_jatuh_tempo:
+          type: integer
+          minimum: 1
+          maximum: 28
+
+    Tagihan:
+      type: object
+      required: [id, kamar_id, penghuni_id, periode_bulan, nominal_tagihan, status]
+      properties:
+        id:
+          type: string
+        kamar_id:
+          type: string
+        penghuni_id:
+          type: string
+        periode_bulan:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+        nominal_tagihan:
+          type: integer
+        status:
+          type: string
+          enum: [belum_bayar, menunggu_cek, lunas]
+        waktu_lunas:
+          type: string
+          format: date-time
+          nullable: true
+        bukti:
+          $ref: '#/components/schemas/PaymentProof'
+
+    PaymentProof:
+      type: object
+      required: [id, nominal_transfer, status_cek, waktu_unggah]
+      properties:
+        id:
+          type: string
+        nominal_transfer:
+          type: integer
+        catatan:
+          type: string
+        url_bukti:
+          type: string
+          format: uri
+        status_cek:
+          type: string
+          enum: [menunggu, diterima, ditolak]
+        alasan_tolak:
+          type: string
+          nullable: true
+        waktu_unggah:
+          type: string
+          format: date-time
+
+    DashboardOwner:
+      type: object
+      required: [periode_bulan, ringkasan, kamar]
+      properties:
+        periode_bulan:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+        ringkasan:
+          type: object
+          properties:
+            belum_bayar:
+              type: integer
+            menunggu_cek:
+              type: integer
+            lunas:
+              type: integer
+            kosong:
+              type: integer
+        kamar:
+          type: array
+          items:
+            $ref: '#/components/schemas/Room'
+
+    TenantRoomView:
+      type: object
+      required: [kos, kamar, status]
+      properties:
+        kos:
+          type: object
+          properties:
+            nama:
+              type: string
+            nama_pemilik:
+              type: string
+            nama_bank:
+              type: string
+            nomor_rekening:
+              type: string
+            atas_nama_rekening:
+              type: string
+        kamar:
+          type: object
+          properties:
+            nama_kamar:
+              type: string
+        status:
+          type: string
+          enum: [kosong, belum_bayar, menunggu_cek, lunas]
+        tagihan:
+          $ref: '#/components/schemas/Tagihan'
+
+    OwnerAccount:
+      type: object
+      required: [id, nama, email, nomor_wa]
+      properties:
+        id:
+          type: string
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        nomor_wa:
+          type: string
+        terakhir_login_at:
+          type: string
+          nullable: true
+
+    OwnerCreate:
+      type: object
+      required: [nama, email, nomor_wa]
+      properties:
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        nomor_wa:
+          type: string
+        password:
+          type: string
+          description: Jika dikosongkan, server membuat kata sandi sementara acak.
+
+    OwnerUpdate:
+      type: object
+      properties:
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        nomor_wa:
+          type: string
+
+    AdminKos:
+      type: object
+      required: [id, nama, slug, status_langganan, berlaku_sampai, pemilik]
+      properties:
+        id:
+          type: string
+        nama:
+          type: string
+        slug:
+          type: string
+        status_langganan:
+          type: string
+          enum: [uji_coba, aktif, nonaktif]
+        berlaku_sampai:
+          type: string
+          format: date
+        updated_at:
+          type: string
+          format: date-time
+        pemilik:
+          $ref: '#/components/schemas/OwnerAccount'
+        jumlah_kamar_aktif:
+          type: integer
+        jumlah_tagihan_bulan_ini:
+          type: integer
+
+    AdminKosCreate:
+      type: object
+      required: [user_id, nama]
+      properties:
+        user_id:
+          type: string
+        nama:
+          type: string
+        nama_bank:
+          type: string
+        nomor_rekening:
+          type: string
+        atas_nama_rekening:
+          type: string
+        tanggal_jatuh_tempo_default:
+          type: integer
+          minimum: 1
+          maximum: 28
