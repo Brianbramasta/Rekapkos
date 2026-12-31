@@ -36,10 +36,19 @@ Dokumen ini mendeskripsikan skema database untuk implementasi Laravel REST API y
   2. isi `tanggal_keluar`,
   3. ganti `token_kamar` dengan kode acak unik baru.
 - `tagihan` memakai kombinasi unik `(kamar_id, penghuni_id, periode_bulan)`.
+- `tagihan.tanggal_jatuh_tempo` menyimpan tanggal snapshot saat tagihan dibuat.
+- `penghuni.status_aktif` memakai default `aktif`.
+- Jumlah Rupiah memakai `BIGINT UNSIGNED` agar JSON/CSV tidak membawa desimal `.00`.
 - Satu tagihan dapat memiliki beberapa baris `pembayaran_bukti`.
 - Edit nama, WhatsApp, atau tanggal masuk penghuni aktif tidak boleh mengubah `token_kamar`.
 - Periode disimpan dalam format `YYYY-MM`.
 - Tanggal jatuh tempo dibatasi `1–28`.
+
+## Perilaku Versi MySQL dan MariaDB
+
+- Unique pada generated column mencegah dua penghuni aktif pada kamar yang sama.
+- Pada MySQL lama atau MariaDB yang tidak menegakkan `CHECK`, validasi `1–28` tetap dilakukan di Laravel dan saat membuat record.
+- Format `periode_bulan` harus selalu divalidasi oleh Laravel sebagai `YYYY-MM` meskipun database menggunakan `CHAR(7)`.
 
 ## Diagram Entitas
 
@@ -81,7 +90,7 @@ erDiagram
         bigint id PK
         bigint kos_id FK
         varchar nama_kamar
-        decimal tarif_bulanan
+        bigint tarif_bulanan
         tinyint tanggal_jatuh_tempo
         varchar token_kamar UK
         timestamp deleted_at
@@ -93,6 +102,7 @@ erDiagram
         varchar nama
         varchar nomor_wa
         enum status_aktif
+        bigint kamar_aktif_id VIRTUAL
         date tanggal_masuk
         date tanggal_keluar
     }
@@ -102,7 +112,8 @@ erDiagram
         bigint kamar_id FK
         bigint penghuni_id FK
         char periode_bulan
-        decimal nominal_tagihan
+        date tanggal_jatuh_tempo
+        bigint nominal_tagihan
         enum status
         timestamp waktu_lunas
     }
@@ -110,7 +121,7 @@ erDiagram
     pembayaran_bukti {
         bigint id PK
         bigint tagihan_id FK
-        decimal nominal_transfer
+        bigint nominal_transfer
         text catatan
         varchar url_bukti
         enum status_cek
@@ -165,7 +176,7 @@ Index:
 | `id` | bigint unsigned PK | Ya | Primary key |
 | `kos_id` | bigint unsigned FK | Ya | Lokasi kos |
 | `nama_kamar` | varchar(100) | Ya | Contoh `A1`, `Sakura 2` |
-| `tarif_bulanan` | decimal(12,2) | Ya | Tarif sewa |
+| `tarif_bulanan` | bigint unsigned | Ya | Tarif sewa Rupiah tanpa desimal |
 | `tanggal_jatuh_tempo` | tinyint unsigned | Ya | Rentang `1–28` |
 | `token_kamar` | varchar(16) UNIQUE | Ya | Panjang acak `12–16` |
 | `deleted_at` | timestamp nullable | Tidak | Soft delete |
@@ -184,13 +195,15 @@ Index:
 | `kamar_id` | bigint unsigned FK | Ya | Kamar tempat penghuni |
 | `nama` | varchar(150) | Ya | Nama penghuni aktif atau lama |
 | `nomor_wa` | varchar(20) | Ya | Nomor WhatsApp |
-| `status_aktif` | enum | Ya | `aktif` atau `keluar` |
+| `status_aktif` | enum | Ya | Default `aktif`; nilai `keluar` atau `aktif` |
+| `kamar_aktif_id` | bigint unsigned generated virtual | Tidak | Berisi `kamar_id` hanya saat status `aktif`; `UNIQUE` menjamin satu penghuni aktif per kamar |
 | `tanggal_masuk` | date nullable | Tidak | Tanggal penghuni masuk |
 | `tanggal_keluar` | date nullable | Tidak | Diisi saat checkout |
 | `created_at`, `updated_at` | timestamps | Ya | Audit perubahan |
 
 Index:
 
+- `UNIQUE(kamar_aktif_id)`
 - `(kamar_id, status_aktif)`
 
 Aturan riwayat:
@@ -205,8 +218,9 @@ Aturan riwayat:
 | `id` | bigint unsigned PK | Ya | Primary key |
 | `kamar_id` | bigint unsigned FK | Ya | Kamar terkait |
 | `penghuni_id` | bigint unsigned FK | Ya | Pemilik tagihan |
-| `periode_bulan` | char(7) | Ya | Format `YYYY-MM` |
-| `nominal_tagihan` | decimal(12,2) | Ya | Nominal tagihan |
+| `periode_bulan` | char(7) | Ya | Format `YYYY-MM`, contoh `2026-12` |
+| `tanggal_jatuh_tempo` | date | Ya | Snapshot tanggal jatuh tempo saat tagihan dibuat |
+| `nominal_tagihan` | bigint unsigned | Ya | Nominal Rupiah tanpa desimal |
 | `status` | enum | Ya | `belum_bayar`, `menunggu_cek`, atau `lunas` |
 | `waktu_lunas` | timestamp nullable | Tidak | Waktu status menjadi lunas |
 | `created_at`, `updated_at` | timestamps | Ya | Audit perubahan |
@@ -220,13 +234,24 @@ Index:
 - `(penghuni_id, periode_bulan)`
 - `(kamar_id, periode_bulan, status)`
 
+Constraint format periode:
+
+- Database: `periode_bulan` harus tetap `CHAR(7)`.
+- Laravel: validasi `regex:/^\d{4}-(0[1-9]|1[0-2])$/`.
+- Pengurutan tetap aman menggunakan `ORDER BY periode_bulan ASC/DESC`.
+
+Tanggal jatuh tempo:
+
+- Saat tagihan dibuat, konversikan `periode_bulan` dan `kamar.tanggal_jatuh_tempo` menjadi `tanggal_jatuh_tempo`.
+- Jangan menghitung tanggal riwayat dari `kamar.tanggal_jatuh_tempo` pada setiap pembacaan.
+
 ### `pembayaran_bukti`
 
 | Kolom | Tipe | Wajib | Keterangan |
 |---|---|---:|---|
 | `id` | bigint unsigned PK | Ya | Primary key |
 | `tagihan_id` | bigint unsigned FK | Ya | Tagihan yang menerima bukti |
-| `nominal_transfer` | decimal(12,2) | Ya | Nominal yang ditulis penghuni |
+| `nominal_transfer` | bigint unsigned | Ya | Nominal Rupiah yang ditulis penghuni |
 | `catatan` | text nullable | Tidak | Cicilan, patungan, titip teman, dan lain-lain |
 | `url_bukti` | varchar(255) | Ya | Lokasi file gambar |
 | `status_cek` | enum | Ya | `menunggu`, `diterima`, atau `ditolak` |

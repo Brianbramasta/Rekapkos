@@ -79,7 +79,7 @@ flowchart TD
 - **`kos`**: `id`, `user_id`, `nama`, `nama_pemilik`, `slug`, `nomor_wa`, `nama_bank`, `nomor_rekening`, `atas_nama_rekening`, `tanggal_jatuh_tempo_default`, `status_langganan`, `berlaku_sampai`
 - **`kamar`**: `id`, `kos_id`, `nama_kamar`, `tarif_bulanan`, `tanggal_jatuh_tempo`, `token_kamar` (unik, 12–16 karakter acak), `deleted_at`
 - **`penghuni`**: `id`, `kamar_id`, `nama`, `nomor_wa`, `status_aktif` (`aktif` | `keluar`), `tanggal_masuk`, `tanggal_keluar`
-- **`tagihan`**: `id`, `kamar_id`, `penghuni_id`, `periode_bulan`, `nominal_tagihan`, `status` (`belum_bayar` | `menunggu_cek` | `lunas`), `waktu_lunas`
+- **`tagihan`**: `id`, `kamar_id`, `penghuni_id`, `periode_bulan` (`YYYY-MM`), `tanggal_jatuh_tempo` (snapshot tanggal saat tagihan dibuat), `nominal_tagihan` (`BIGINT UNSIGNED`), `status` (`belum_bayar` | `menunggu_cek` | `lunas`), `waktu_lunas`
 - **`pembayaran_bukti`**: `id`, `tagihan_id`, `nominal_transfer`, `catatan`, `url_bukti`, `status_cek` (`menunggu` | `diterima` | `ditolak`), `alasan_tolak`, `waktu_unggah`
 
 Dokumentasi detail tersedia di [skema database](./api%20contract/database-schema.md) dan [SQL proposal](./api%20contract/database-schema.sql). Kontrak REST lengkap tersedia di [OpenAPI contract](./api%20contract/openapi.yaml).
@@ -95,6 +95,9 @@ Dokumentasi detail tersedia di [skema database](./api%20contract/database-schema
 > - **Korupsi riwayat penghuni:** Edit data penghuni aktif tidak boleh mengganti identitas orang lama menjadi orang baru. Ganti orang wajib melalui checkout agar `penghuni` lama dan riwayat tagihan tetap terpisah.
 > - **Token kamar lama:** Checkout membuat token baru dalam transaksi dan link lama dikembalikan sebagai link tidak aktif tanpa membocorkan data kamar baru.
 > - **Kos nonaktif:** Kos dengan status langganan `nonaktif` hanya berada dalam mode hanya-baca untuk pemilik.
+> - **Satu penghuni aktif per kamar:** Database harus memastikan dengan constraint unik bahwa hanya satu baris penghuni berstatus `aktif` per kamar.
+> - **Riwayat jatuh tempo stabil:** Tanggal jatuh tempo disalin ke setiap tagihan saat dibuat agar perubahan kamar di bulan berikutnya tidak mengubah riwayat lama.
+> - **Format dan validasi periode:** Periode selalu `YYYY-MM`; validasi bulan `01–12` dilakukan di Laravel dan, jika didukung oleh versi database, juga oleh constraint.
 
 ## 7. Tahap Eksekusi & Target Validasi
 

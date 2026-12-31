@@ -419,6 +419,7 @@ paths:
                   description: Foto dikompres maksimal lebar 1000px sebelum dikirim.
                 nominal_transfer:
                   type: integer
+                  format: int64
                   minimum: 1
                 catatan:
                   type: string
@@ -779,6 +780,7 @@ components:
           type: string
         tarif_bulanan:
           type: integer
+          format: int64
           minimum: 0
         tanggal_jatuh_tempo:
           type: integer
@@ -803,6 +805,7 @@ components:
           type: string
         tarif_bulanan:
           type: integer
+          format: int64
           minimum: 0
         tanggal_jatuh_tempo:
           type: integer
@@ -816,6 +819,7 @@ components:
           type: string
         tarif_bulanan:
           type: integer
+          format: int64
           minimum: 0
         tanggal_jatuh_tempo:
           type: integer
@@ -880,7 +884,7 @@ components:
 
     Tagihan:
       type: object
-      required: [id, kamar_id, penghuni_id, periode_bulan, nominal_tagihan, status]
+      required: [id, kamar_id, penghuni_id, periode_bulan, tanggal_jatuh_tempo, nominal_tagihan, status]
       properties:
         id:
           type: string
@@ -890,9 +894,15 @@ components:
           type: string
         periode_bulan:
           type: string
-          pattern: '^\d{4}-\d{2}$'
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          example: '2026-12'
+        tanggal_jatuh_tempo:
+          type: string
+          format: date
+          description: Snapshot tanggal jatuh tempo saat tagihan dibuat
         nominal_tagihan:
           type: integer
+          format: int64
         status:
           type: string
           enum: [belum_bayar, menunggu_cek, lunas]
@@ -911,6 +921,7 @@ components:
           type: string
         nominal_transfer:
           type: integer
+          format: int64
         catatan:
           type: string
         url_bukti:

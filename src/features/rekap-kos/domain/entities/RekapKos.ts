@@ -51,6 +51,7 @@ export interface Tagihan {
   kamar_id: string;
   penghuni_id: string;
   periode_bulan: string;
+  tanggal_jatuh_tempo: string;
   nominal_tagihan: number;
   status: Exclude<PaymentStatus, 'kosong'>;
   waktu_lunas: string | null;

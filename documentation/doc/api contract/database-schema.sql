@@ -38,7 +38,7 @@ CREATE TABLE kamar (
     id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
     kos_id BIGINT UNSIGNED NOT NULL,
     nama_kamar VARCHAR(100) NOT NULL,
-    tarif_bulanan DECIMAL(12,2) NOT NULL DEFAULT 0,
+    tarif_bulanan BIGINT UNSIGNED NOT NULL DEFAULT 0,
     tanggal_jatuh_tempo TINYINT UNSIGNED NOT NULL,
     token_kamar VARCHAR(16) NOT NULL UNIQUE,
     deleted_at TIMESTAMP NULL,
@@ -54,12 +54,15 @@ CREATE TABLE penghuni (
     kamar_id BIGINT UNSIGNED NOT NULL,
     nama VARCHAR(150) NOT NULL,
     nomor_wa VARCHAR(20) NOT NULL,
-    status_aktif ENUM('aktif', 'keluar') NOT NULL,
+    status_aktif ENUM('aktif', 'keluar') NOT NULL DEFAULT 'aktif',
+    kamar_aktif_id BIGINT UNSIGNED GENERATED ALWAYS AS
+        (IF(status_aktif = 'aktif', kamar_id, NULL)) VIRTUAL,
     tanggal_masuk DATE NULL,
     tanggal_keluar DATE NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,
     CONSTRAINT fk_penghuni_kamar FOREIGN KEY (kamar_id) REFERENCES kamar(id),
+    UNIQUE KEY uq_penghuni_satu_aktif_per_kamar (kamar_aktif_id),
     INDEX idx_penghuni_room_status (kamar_id, status_aktif)
 );
 
@@ -68,7 +71,8 @@ CREATE TABLE tagihan (
     kamar_id BIGINT UNSIGNED NOT NULL,
     penghuni_id BIGINT UNSIGNED NOT NULL,
     periode_bulan CHAR(7) NOT NULL,
-    nominal_tagihan DECIMAL(12,2) NOT NULL DEFAULT 0,
+    tanggal_jatuh_tempo DATE NOT NULL,
+    nominal_tagihan BIGINT UNSIGNED NOT NULL DEFAULT 0,
     status ENUM('belum_bayar', 'menunggu_cek', 'lunas') NOT NULL DEFAULT 'belum_bayar',
     waktu_lunas TIMESTAMP NULL,
     created_at TIMESTAMP NULL,
@@ -76,6 +80,9 @@ CREATE TABLE tagihan (
     CONSTRAINT fk_tagihan_kamar FOREIGN KEY (kamar_id) REFERENCES kamar(id),
     CONSTRAINT fk_tagihan_penghuni FOREIGN KEY (penghuni_id) REFERENCES penghuni(id),
     CONSTRAINT uq_tagihan_periode UNIQUE (kamar_id, penghuni_id, periode_bulan),
+    CONSTRAINT chk_tagihan_periode CHECK (
+        periode_bulan REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'
+    ),
     INDEX idx_tagihan_penghuni_periode (penghuni_id, periode_bulan),
     INDEX idx_tagihan_dashboard (kamar_id, periode_bulan, status)
 );
@@ -83,7 +90,7 @@ CREATE TABLE tagihan (
 CREATE TABLE pembayaran_bukti (
     id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
     tagihan_id BIGINT UNSIGNED NOT NULL,
-    nominal_transfer DECIMAL(12,2) NOT NULL,
+    nominal_transfer BIGINT UNSIGNED NOT NULL,
     catatan TEXT NULL,
     url_bukti VARCHAR(255) NOT NULL,
     status_cek ENUM('menunggu', 'diterima', 'ditolak') NOT NULL DEFAULT 'menunggu',
