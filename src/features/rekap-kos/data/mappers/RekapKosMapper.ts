@@ -10,6 +10,7 @@ export class RekapKosMapper {
         penghuni: room.penghuni ? { ...room.penghuni } : null,
         bukti: room.bukti ? { ...room.bukti } : null,
       })),
+      tagihan: dto.tagihan?.map((item) => ({ ...item })) ?? [],
     };
   }
 }

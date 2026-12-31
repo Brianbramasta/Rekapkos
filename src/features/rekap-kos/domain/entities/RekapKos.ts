@@ -38,4 +38,15 @@ export interface Kos {
 export interface RekapKosState {
   kos: Kos;
   rooms: Room[];
+  tagihan?: Tagihan[];
+}
+
+export interface Tagihan {
+  id: string;
+  kamar_id: string;
+  penghuni_id: string;
+  periode_bulan: string;
+  nominal_tagihan: number;
+  status: Exclude<PaymentStatus, 'kosong'>;
+  waktu_lunas: string | null;
 }
