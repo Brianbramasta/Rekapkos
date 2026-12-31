@@ -29,9 +29,9 @@ flowchart LR
 ## 2. Daftar Fitur & Prioritas
 
 ### A. Autentikasi & Isolasi Multi-User
-- [ ] **Login pemilik dengan sesi jangka panjang:** Akun pemilik disimpan di tabel `users` agar tidak diminta login ulang setiap minggu di HP.
+- [ ] **Login pemilik dengan sesi jangka panjang:** Akun pemilik disimpan di tabel `users` agar tidak diminta login ulang setiap minggu di HP. (Frontend login demo telah selesai; penyimpanan akun dan sesi backend belum tersedia.)
 - [ ] **Isolasi kepemilikan data di backend:** Setiap query dan aksi pemilik wajib memverifikasi `kos.user_id === auth()->id()`.
-- [ ] **Sembunyikan tombol pindah peran demo:** Hapus tombol `Pemilik | Penghuni` dari header agar penghuni di `/k/:token_kamar` tidak melihat akses ke halaman pemilik.
+- [x] **Sembunyikan tombol pindah peran demo:** Hapus tombol `Pemilik | Penghuni` dari header agar penghuni di `/k/:token_kamar` tidak melihat akses ke halaman pemilik.
 
 ### B. Database & REST API Laravel (6 Tabel Inti)
 - [ ] **`users`:** `id`, `nama`, `email` (unik), `nomor_wa`, `password`, `remember_token`, `is_admin`.

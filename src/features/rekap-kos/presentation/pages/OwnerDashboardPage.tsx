@@ -133,10 +133,7 @@ export default function OwnerDashboardPage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-tight text-white">RK</div>
             <div className="flex items-center gap-2"><span className="text-sm font-semibold tracking-tight">RekapKos</span><span className="hidden rounded-md border border-indigo-200/70 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 sm:inline-flex">Mode Demo</span></div>
           </div>
-          <div className="inline-flex rounded-xl border border-slate-200/60 bg-slate-100 p-1 text-xs font-medium">
-            <button className="rounded-lg bg-white px-3 py-1.5 text-slate-900 shadow-sm">Pemilik</button>
-            <button onClick={() => navigate('/k/b3n8v5c1x4z9')} className="rounded-lg px-3 py-1.5 text-slate-500">Penghuni</button>
-          </div>
+          <span className="hidden text-xs font-medium text-slate-400 sm:inline">Panel Pemilik</span>
         </div>
       </header>
 

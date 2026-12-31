@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useRekapKosStore } from '../store/useRekapKosStore';
 
 const formatRupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
 export default function TenantPaymentPage() {
   const { token } = useParams();
-  const navigate = useNavigate();
   const { state, submitProof } = useRekapKosStore();
   const room = state.rooms.find((item) => item.link_kode === token);
   const [amount, setAmount] = useState(room?.tarif ?? 0);
@@ -62,7 +61,7 @@ export default function TenantPaymentPage() {
   return (
     <div className="min-h-screen bg-[#F5F5F7] pb-10 text-slate-900">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-2.5"><div className="flex items-center gap-2.5"><div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">RK</div><span className="text-sm font-semibold">RekapKos</span></div><button onClick={() => navigate('/')} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600">Pemilik</button></div>
+        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-2.5"><div className="flex items-center gap-2.5"><div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">RK</div><span className="text-sm font-semibold">RekapKos</span></div><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Halaman Kamar</span></div>
       </header>
       <main className="mx-auto max-w-md space-y-4 px-4 pt-5">
         <div className="space-y-4 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm">
