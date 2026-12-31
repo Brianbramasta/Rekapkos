@@ -50,6 +50,7 @@ flowchart LR
 - [x] **Pengaturan Kos:** Ubah `nama`, `nama_pemilik`, `nomor_wa`, rekening bank, dan `tanggal_jatuh_tempo_default` (`1–28`) tanpa mengubah `slug` otomatis. *(Frontend dengan penyimpanan lokal demo.)*
 - [x] **Tambah & ubah kamar:** Otomatis membuat `token_kamar` unik saat kamar ditambah, mengisi jatuh tempo dari nilai bawaan kos, dan mengizinkan perubahan khusus per kamar (`1–28`) lewat menu titik tiga (`⋮`) → **Ubah Kamar**. *(Frontend dengan penyimpanan lokal demo.)*
 - [x] **Isi dan ubah data penghuni:** Kamar kosong memiliki tombol **+ Isi Penghuni**; form berisi nama, WhatsApp, tanggal masuk, dan jatuh tempo kamar. Menu titik tiga penghuni aktif memiliki **Ubah Data Penghuni** tanpa mengganti `token_kamar`. *(Frontend dengan penyimpanan lokal demo.)*
+- [x] **Pemilih lokasi kos untuk pemilik multi-kos:** Judul nama kos menjadi dropdown hanya jika pemilik memiliki lebih dari satu lokasi. *(Frontend dengan penyimpanan lokal demo.)*
 
 > [!info] Kenapa Jatuh Tempo Dibatasi 1–28?
 > Membatasi pilihan tanggal bayar di angka **1 sampai 28** mencegah tanggal rusak pada bulan Februari atau bulan dengan 30 hari tanpa logika kalender tambahan.

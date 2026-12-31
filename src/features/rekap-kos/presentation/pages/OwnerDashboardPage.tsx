@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRekapKosStore } from '../store/useRekapKosStore';
 import { UseAuth } from '@/features/auth/presentation/hooks/UseAuth';
@@ -21,7 +21,7 @@ function Icon({ name, className = 'h-4 w-4' }: { name: 'download' | 'copy' | 'pl
 export default function OwnerDashboardPage() {
   const navigate = useNavigate();
   const { logout } = UseAuth();
-  const { state, approve, reject, generateBills, checkout, updateKos, addRoom, updateRoom } = useRekapKosStore();
+  const { state, approve, reject, generateBills, checkout, updateKos, addRoom, updateRoom, selectKos, reload } = useRekapKosStore();
   const [filter, setFilter] = useState<'semua' | PaymentStatus>('semua');
   const [verifyRoomId, setVerifyRoomId] = useState<string | null>(null);
   const [menuRoomId, setMenuRoomId] = useState<string | null>(null);
@@ -44,6 +44,10 @@ export default function OwnerDashboardPage() {
   const [createBillWithTenant, setCreateBillWithTenant] = useState(true);
   const [fillSuccessRoomId, setFillSuccessRoomId] = useState<string | null>(null);
   const [editTenantRoomId, setEditTenantRoomId] = useState<string | null>(null);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const basePeriod = new Date(2026, 11, 1);
@@ -290,7 +294,20 @@ export default function OwnerDashboardPage() {
       <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{state.kos.nama}</h1>
+            {(state.kos_options?.length ?? 0) > 1 ? (
+              <select
+                value={state.kos.id}
+                onChange={(event) => selectKos(event.target.value)}
+                aria-label="Pilih lokasi kos"
+                className="max-w-full cursor-pointer border-0 bg-transparent text-2xl font-bold tracking-tight text-slate-900 outline-none"
+              >
+                {state.kos_options?.map((kos) => (
+                  <option key={kos.id} value={kos.id}>{kos.nama}</option>
+                ))}
+              </select>
+            ) : (
+              <h1 className="text-2xl font-bold tracking-tight">{state.kos.nama}</h1>
+            )}
             <div className="mt-1 flex items-center gap-2">
               <button aria-label="Bulan sebelumnya" onClick={() => setPeriodOffset((value) => Math.max(value - 1, -11))} className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm text-slate-600 shadow-sm">‹</button>
               <span className="min-w-36 text-center text-xs font-semibold text-slate-600">Periode {selectedPeriodLabel}</span>

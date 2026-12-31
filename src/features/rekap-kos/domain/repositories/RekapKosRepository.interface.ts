@@ -11,4 +11,5 @@ export interface IRekapKosRepository {
   updateRoom(roomId: string, updater: (room: Room) => Room): RekapKosState;
   updateKos(kos: Kos): RekapKosState;
   addRoom(room: Room): RekapKosState;
+  selectKos(kosId: string): RekapKosState;
 }

@@ -19,6 +19,7 @@ const RECEIPT_SVG = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
 
 const defaultState: RekapKosState = {
   kos: {
+    id: 'kos-1',
     nama: 'Kos Melati Malang',
     nama_pemilik: 'H. Bambang Wijaya',
     nomor_wa: '6281234567890',
@@ -28,6 +29,30 @@ const defaultState: RekapKosState = {
     periode: 'Desember 2026',
     tanggal_jatuh_tempo_default: 5,
   },
+  kos_options: [
+    {
+      id: 'kos-1',
+      nama: 'Kos Melati Malang',
+      nama_pemilik: 'H. Bambang Wijaya',
+      nomor_wa: '6281234567890',
+      nama_bank: 'BCA',
+      nomor_rekening: '1234567890',
+      atas_nama_rekening: 'Bambang Wijaya',
+      periode: 'Desember 2026',
+      tanggal_jatuh_tempo_default: 5,
+    },
+    {
+      id: 'kos-2',
+      nama: 'Kos Sakura Surabaya',
+      nama_pemilik: 'H. Bambang Wijaya',
+      nomor_wa: '6281234567890',
+      nama_bank: 'Mandiri',
+      nomor_rekening: '9876543210',
+      atas_nama_rekening: 'Bambang Wijaya',
+      periode: 'Desember 2026',
+      tanggal_jatuh_tempo_default: 10,
+    },
+  ],
   rooms: [
     { id: 'r1', nama_kamar: 'Kamar A1', tarif: 850000, jatuh_tempo: '5 Des', link_kode: 'm7x9k2p4q8r1', penghuni: { nama: 'Dimas Pratama', wa: '6281200011122', aktif: true }, status: 'belum_bayar', alasan_tolak: '', bukti: null },
     { id: 'r2', nama_kamar: 'Kamar A2', tarif: 850000, jatuh_tempo: '5 Des', link_kode: 'b3n8v5c1x4z9', penghuni: { nama: 'Rina Kusuma', wa: '6281200033344', aktif: true }, status: 'menunggu_cek', alasan_tolak: '', bukti: { nominal: 850000, catatan: 'Sudah transfer ya Pak, atas nama Rina.', url: RECEIPT_SVG, waktu: 'Hari ini, 10:15' } },
@@ -39,8 +64,47 @@ const defaultState: RekapKosState = {
 export class RekapKosRepositoryImpl implements IRekapKosRepository {
   getState(): RekapKosState {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return RekapKosMapper.toEntity(defaultState);
-    return RekapKosMapper.toEntity(JSON.parse(saved) as RekapKosState);
+    const state = saved
+      ? RekapKosMapper.toEntity(JSON.parse(saved) as RekapKosState)
+      : RekapKosMapper.toEntity(defaultState);
+
+    const adminSaved = localStorage.getItem('rekapkos_superadmin_demo');
+    if (adminSaved) {
+      try {
+        const parsed = JSON.parse(adminSaved) as {
+          state?: {
+            locations?: Array<{
+              id: string;
+              nama: string;
+              slug: string;
+              status_langganan: 'uji_coba' | 'aktif' | 'nonaktif';
+              pemilik: { nama: string; nomor_wa: string };
+            }>;
+          };
+        };
+        const locations = parsed.state?.locations;
+        if (locations?.length) {
+          state.kos_options = locations.map((location) => ({
+            id: location.id,
+            nama: location.nama,
+            nama_pemilik: location.pemilik.nama,
+            nomor_wa: location.pemilik.nomor_wa,
+            nama_bank: 'BCA',
+            nomor_rekening: '1234567890',
+            atas_nama_rekening: location.pemilik.nama,
+            periode: 'Desember 2026',
+            tanggal_jatuh_tempo_default: 5,
+            status_langganan: location.status_langganan,
+          }));
+          const activeKos = state.kos_options.find((kos) => kos.id === state.kos.id);
+          if (activeKos) state.kos = activeKos;
+          else state.kos = state.kos_options[0];
+        }
+      } catch {
+        // Pertahankan state owner lokal jika data demo admin rusak.
+      }
+    }
+    return state;
   }
 
   saveState(state: RekapKosState): void {
@@ -50,6 +114,30 @@ export class RekapKosRepositoryImpl implements IRekapKosRepository {
   updateKos(kos: Kos): RekapKosState {
     const state = this.getState();
     state.kos = { ...kos };
+    const adminSaved = localStorage.getItem('rekapkos_superadmin_demo');
+    if (adminSaved) {
+      try {
+        const parsed = JSON.parse(adminSaved) as {
+          state?: {
+            locations?: Array<{ id: string; nama: string; pemilik: { nama: string } }>;
+          };
+        };
+        if (parsed.state?.locations && kos.id) {
+          parsed.state.locations = parsed.state.locations.map((location) =>
+            location.id === kos.id
+              ? {
+                  ...location,
+                  nama: kos.nama,
+                  pemilik: { ...location.pemilik, nama: kos.nama_pemilik },
+                }
+              : location,
+          );
+          localStorage.setItem('rekapkos_superadmin_demo', JSON.stringify(parsed));
+        }
+      } catch {
+        // Abaikan sinkronisasi demo jika data admin tidak valid.
+      }
+    }
     this.saveState(state);
     return state;
   }
@@ -64,6 +152,24 @@ export class RekapKosRepositoryImpl implements IRekapKosRepository {
   updateRoom(roomId: string, updater: (room: Room) => Room): RekapKosState {
     const state = this.getState();
     state.rooms = state.rooms.map((room) => (room.id === roomId ? updater(room) : room));
+    this.saveState(state);
+    return state;
+  }
+
+  selectKos(kosId: string): RekapKosState {
+    const state = this.getState();
+    const kos = state.kos_options?.find((item) => item.id === kosId);
+    if (!kos) return state;
+    state.kos = kos;
+    if (kosId === 'kos-2') {
+      state.rooms = [
+        { id: 's1', nama_kamar: 'Kamar S1', tarif: 950000, jatuh_tempo: '10 Des', link_kode: 'sakura1x2y3z', penghuni: { nama: 'Lina Sari', wa: '6281222233344', aktif: true }, status: 'lunas', alasan_tolak: '', bukti: null },
+        { id: 's2', nama_kamar: 'Kamar S2', tarif: 950000, jatuh_tempo: '10 Des', link_kode: 'sakura4x5y6z', penghuni: { nama: 'Andika Putra', wa: '6281255566677', aktif: true }, status: 'belum_bayar', alasan_tolak: '', bukti: null },
+        { id: 's3', nama_kamar: 'Kamar S3', tarif: 1000000, jatuh_tempo: '15 Des', link_kode: 'sakura7x8y9z', penghuni: null, status: 'kosong', alasan_tolak: '', bukti: null },
+      ];
+    } else {
+      state.rooms = RekapKosMapper.toEntity(defaultState).rooms;
+    }
     this.saveState(state);
     return state;
   }

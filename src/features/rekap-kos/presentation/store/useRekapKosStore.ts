@@ -12,6 +12,8 @@ interface RekapKosStateStore {
   updateKos: (kos: Kos) => void;
   addRoom: (room: Room) => void;
   updateRoom: (roomId: string, room: Room) => void;
+  selectKos: (kosId: string) => void;
+  reload: () => void;
 }
 
 export const useRekapKosStore = create<RekapKosStateStore>((set) => ({
@@ -29,5 +31,11 @@ export const useRekapKosStore = create<RekapKosStateStore>((set) => ({
   }),
   updateRoom: (roomId, room) => set({
     state: rekapKosRepository.updateRoom(roomId, () => room),
+  }),
+  selectKos: (kosId) => set({
+    state: rekapKosRepository.selectKos(kosId),
+  }),
+  reload: () => set({
+    state: rekapKosRepository.getState(),
   }),
 }));

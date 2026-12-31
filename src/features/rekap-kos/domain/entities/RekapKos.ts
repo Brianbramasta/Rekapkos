@@ -27,6 +27,8 @@ export interface Room {
 }
 
 export interface Kos {
+  id?: string;
+  status_langganan?: 'uji_coba' | 'aktif' | 'nonaktif';
   nama: string;
   nama_pemilik: string;
   nomor_wa: string;
@@ -41,6 +43,7 @@ export interface RekapKosState {
   kos: Kos;
   rooms: Room[];
   tagihan?: Tagihan[];
+  kos_options?: Kos[];
 }
 
 export interface Tagihan {

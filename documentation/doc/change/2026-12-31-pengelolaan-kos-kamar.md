@@ -71,6 +71,18 @@ Untuk koreksi data penghuni aktif, menu titik tiga menyediakan **Ubah Data Pengh
 
 Jika penghuni benar-benar berganti, pemilik harus memakai menu **Penghuni Keluar & Ganti Link Kamar** agar riwayat tidak tercampur dengan data penghuni lama.
 
+## Pemilih Lokasi Kos
+
+Judul nama kos di papan pemilik berubah menjadi dropdown hanya jika akun pemilik memiliki lebih dari satu lokasi kos.
+
+Aturan tampilan:
+
+- Satu lokasi: judul tetap berupa teks biasa tanpa tanda panah.
+- Dua lokasi atau lebih: judul menampilkan dropdown dengan seluruh nama kos milik pemilik.
+- Pemilihan kos memuat kembali nama kos, rekening, dan daftar kamar lokasi yang dipilih.
+
+Data pemilih lokasi dan status langganan disinkronkan sementara melalui `localStorage` bersama tampilan `/admin`. Penambahan atau perubahan lokasi pada superadmin dapat muncul pada dropdown pemilik setelah halaman pemilik dimuat ulang.
+
 ## Cetak Stiker QR Pintu
 
 Menu titik tiga kartu kamar menyediakan pilihan **Cetak Stiker QR Pintu**.

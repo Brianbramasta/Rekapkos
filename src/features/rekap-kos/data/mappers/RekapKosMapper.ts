@@ -14,6 +14,10 @@ export class RekapKosMapper {
         bukti: room.bukti ? { ...room.bukti } : null,
       })),
       tagihan: dto.tagihan?.map((item) => ({ ...item })) ?? [],
+      kos_options: dto.kos_options?.map((kos) => ({
+        ...kos,
+        tanggal_jatuh_tempo_default: kos.tanggal_jatuh_tempo_default ?? 5,
+      })),
     };
   }
 }

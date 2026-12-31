@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { KosLocation, OwnerAccount } from '../../domain/entities/SuperAdmin';
 
 interface SuperAdminState {
@@ -21,18 +22,23 @@ const initialLocations: KosLocation[] = [
   { id: 'k3', nama: 'Kos Mawar Batu', slug: 'kos-mawar-batu', status_langganan: 'nonaktif', berlaku_sampai: '2026-12-20', updated_at: '2026-12-20', pemilik: initialOwners[0], jumlah_kamar_aktif: 0, jumlah_tagihan_bulan_ini: 0 },
 ];
 
-export const useSuperAdminStore = create<SuperAdminState>((set) => ({
-  locations: initialLocations,
-  owners: initialOwners,
-  addOwner: (owner) => set((state) => ({ owners: [owner, ...state.owners] })),
-  updateOwner: (ownerId, owner) => set((state) => ({
-    owners: state.owners.map((item) => item.id === ownerId ? owner : item),
-    locations: state.locations.map((location) =>
-      location.pemilik.id === ownerId ? { ...location, pemilik: owner } : location,
-    ),
-  })),
-  addLocation: (location) => set((state) => ({ locations: [location, ...state.locations] })),
-  updateLocation: (locationId, updater) => set((state) => ({
-    locations: state.locations.map((location) => location.id === locationId ? updater(location) : location),
-  })),
-}));
+export const useSuperAdminStore = create<SuperAdminState>()(
+  persist(
+    (set) => ({
+      locations: initialLocations,
+      owners: initialOwners,
+      addOwner: (owner) => set((state) => ({ owners: [owner, ...state.owners] })),
+      updateOwner: (ownerId, owner) => set((state) => ({
+        owners: state.owners.map((item) => item.id === ownerId ? owner : item),
+        locations: state.locations.map((location) =>
+          location.pemilik.id === ownerId ? { ...location, pemilik: owner } : location,
+        ),
+      })),
+      addLocation: (location) => set((state) => ({ locations: [location, ...state.locations] })),
+      updateLocation: (locationId, updater) => set((state) => ({
+        locations: state.locations.map((location) => location.id === locationId ? updater(location) : location),
+      })),
+    }),
+    { name: 'rekapkos_superadmin_demo' },
+  ),
+);
