@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RekapKos — Kelola Kos Tanpa Ribet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F5F5F7;
+      color: #1D1D1F;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .soft-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+    }
+    .btn-press:active {
+      transform: scale(0.98);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- Header & Mode Switcher (Akan disembunyikan otomatis jika IS_DEMO_MODE = false) -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-gray-200/80">
+    <div id="headerContainer" class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-tight">RK</div>
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-sm tracking-tight text-slate-900">RekapKos</span>
+          <span id="demoBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+            Mode Demo
+          </span>
+        </div>
+      </div>
+
+      <!-- Tombol Pindah Peran (Khusus Prototipe/Demo) -->
+      <div id="demoRoleSwitcher" class="flex items-center gap-2">
+        <span class="sm:hidden text-[10px] font-bold uppercase tracking-wider text-indigo-600">Demo</span>
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-medium border border-slate-200/60">
+          <button id="switchOwner" onclick="switchView('owner')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition">
+            Pemilik
+          </button>
+          <button id="switchTenant" onclick="switchView('tenant')" class="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">
+            Penghuni
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================== VIEW 1: PEMILIK KOS (MAX-W-5XL + GRID RESPONSIF) ======================== -->
+  <main id="ownerView" class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- Baris Atas: Judul Kos + Aksi Utama (Menyatu rapi di desktop) -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900" id="ownerKosName">Kos Melati Malang</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5" id="ownerPeriodLabel">Periode Desember 2026</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="exportCSV()" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          Unduh CSV
+        </button>
+        <button onclick="copyGroupReminder()" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Salin Pengingat Grup
+        </button>
+        <button onclick="generateMonthlyBills()" class="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Buat Tagihan Bulan Ini
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 Ringkasan Angka di Atas -->
+    <div class="grid grid-cols-3 gap-3 sm:gap-4">
+      <button onclick="setFilter('belum_bayar')" class="soft-card rounded-2xl p-4 sm:p-5 text-left transition hover:border-rose-200 btn-press" id="statCardBelum">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span class="text-xs font-medium text-slate-500">Belum Bayar</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="countBelum">0</div>
+      </button>
+
+      <button onclick="setFilter('menunggu_cek')" class="soft-card rounded-2xl p-4 sm:p-5 text-left transition hover:border-amber-300 btn-press" id="statCardCek">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span class="text-xs font-medium text-slate-500">Perlu Dicek</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="countCek">0</div>
+      </button>
+
+      <button onclick="setFilter('lunas')" class="soft-card rounded-2xl p-4 sm:p-5 text-left transition hover:border-emerald-200 btn-press" id="statCardLunas">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="text-xs font-medium text-slate-500">Lunas</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="countLunas">0</div>
+      </button>
+    </div>
+
+    <!-- Filter Chips -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button onclick="setFilter('semua')" data-filter="semua" class="filter-chip px-4 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white whitespace-nowrap">Semua Kamar</button>
+        <button onclick="setFilter('belum_bayar')" data-filter="belum_bayar" class="filter-chip px-4 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap">Belum Bayar</button>
+        <button onclick="setFilter('menunggu_cek')" data-filter="menunggu_cek" class="filter-chip px-4 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap">Perlu Dicek</button>
+        <button onclick="setFilter('lunas')" data-filter="lunas" class="filter-chip px-4 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap">Lunas</button>
+      </div>
+      <span id="roomCountLabel" class="hidden sm:inline text-xs text-slate-400 font-medium whitespace-nowrap"></span>
+    </div>
+
+    <!-- Daftar Kartu Kamar Responsif (1 kolom HP, 2 kolom Tablet, 3 kolom Laptop) -->
+    <div id="roomList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+  </main>
+
+  <!-- ======================== VIEW 2: PENGHUNI (/k/:link) ======================== -->
+  <main id="tenantView" class="max-w-md mx-auto px-4 pt-5 space-y-4 hidden">
+
+    <!-- Pilih Simulasi Link Kamar untuk Demo (Tersembunyi di versi rilis) -->
+    <div id="demoTenantSelectorBox" class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+      <span class="text-indigo-700 pl-1 font-semibold">Simulasi Link:</span>
+      <select id="tenantRoomSelector" onchange="renderTenantView(this.value)" class="bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-slate-800 font-medium outline-none max-w-[230px]">
+      </select>
+    </div>
+
+    <!-- Kontainer Halaman Penghuni -->
+    <div id="tenantContent" class="space-y-4"></div>
+
+  </main>
+
+  <!-- ======================== MODAL: VERIFIKASI BUKTI BAYAR ======================== -->
+  <div id="verifyModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900" id="verifyTitle">Cek Bukti Transfer</h2>
+          <p class="text-xs text-slate-500" id="verifySubtitle">Kamar A2 • Rina Kusuma</p>
+        </div>
+        <button onclick="closeVerifyModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+        <img id="verifyImage" src="" alt="Bukti Transfer" class="w-full max-h-72 object-contain mx-auto" />
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-3.5 space-y-1.5 text-sm">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Tagihan Bulan Ini</span>
+          <span class="font-semibold text-slate-900" id="verifyBillAmount">Rp 0</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Nominal di Bukti</span>
+          <span class="font-bold text-slate-900" id="verifyTransferAmount">Rp 0</span>
+        </div>
+        <div class="pt-1.5 border-t border-slate-200/70">
+          <span class="text-xs text-slate-500 block">Catatan Penghuni:</span>
+          <p class="text-xs text-slate-800 font-medium mt-0.5" id="verifyNote">-</p>
+        </div>
+      </div>
+
+      <div id="rejectReasonBox" class="hidden space-y-2">
+        <label class="text-xs font-medium text-slate-700 block">Alasan ditolak (dikirim ke halaman penghuni):</label>
+        <input id="rejectReasonInput" type="text" placeholder="Contoh: Foto buram atau nominal kurang Rp 50.000" class="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 text-sm outline-none focus:ring-2 focus:ring-rose-100" />
+        <button onclick="confirmRejectPayment()" class="btn-press w-full py-3 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">
+          Kirim Penolakan
+        </button>
+      </div>
+
+      <div id="verifyActionButtons" class="grid grid-cols-2 gap-3 pt-1">
+        <button onclick="showRejectBox()" class="btn-press py-3 rounded-xl bg-rose-50 text-rose-700 text-sm font-semibold hover:bg-rose-100 border border-rose-200/60">
+          Tolak
+        </button>
+        <button onclick="approvePayment()" class="btn-press py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm">
+          Terima & Lunas
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL: MENU KAMAR (TITIK TIGA) ======================== -->
+  <div id="roomMenuModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900" id="menuRoomTitle">Kamar A1</h3>
+          <p class="text-xs text-slate-500" id="menuRoomTenant">Dimas Pratama</p>
+        </div>
+        <button onclick="closeRoomMenu()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[11px] font-medium text-slate-500 block">Link Kamar</span>
+          <span class="text-xs font-mono text-slate-800 truncate block" id="menuRoomLink">/k/abcd1234efgh</span>
+        </div>
+        <button onclick="copyCurrentRoomLink()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 shrink-0">
+          Salin
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <button onclick="openRoomAsTenant()" class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 text-left">
+          <span class="text-sm font-medium text-slate-800">Buka Tampilan Penghuni</span>
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+
+        <button onclick="showQrModal()" class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 text-left">
+          <span class="text-sm font-medium text-slate-800">Lihat Stiker QR Pintu</span>
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-6v-2h4z"/></svg>
+        </button>
+
+        <button id="btnCheckoutTenant" onclick="confirmCheckout()" class="w-full flex items-center justify-between p-3 rounded-xl bg-rose-50/70 hover:bg-rose-50 border border-rose-100 text-left">
+          <div>
+            <span class="text-sm font-semibold text-rose-700 block">Penghuni Keluar & Ganti Link Kamar</span>
+            <span class="text-[11px] text-rose-500">Link lama langsung tidak aktif otomatis</span>
+          </div>
+          <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL: QR PINTU ======================== -->
+  <div id="qrModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+      <div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stiker QR Pintu</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-0.5" id="qrRoomTitle">Kamar A1</h3>
+        <p class="text-xs text-slate-500" id="qrKosTitle">Kos Melati Malang</p>
+      </div>
+      <div class="mx-auto w-44 h-44 bg-white border-2 border-slate-900 rounded-2xl p-3 flex items-center justify-center">
+        <img id="qrImage" src="" alt="QR Link Kamar" class="w-full h-full object-contain" />
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">
+        Scan kode ini untuk melihat tagihan terbaru & kirim bukti transfer tanpa login.
+      </p>
+      <button onclick="document.getElementById('qrModal').classList.add('hidden'); document.getElementById('qrModal').classList.remove('flex');" class="btn-press w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">
+        Tutup
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap">
+    Berhasil disalin
+  </div>
+
+  <script>
+    // ==================== KONFIGURASI RILIS ====================
+    // Ubah ke `false` saat rilis asli agar penghuni tidak melihat tombol pindah peran ke Pemilik.
+    const IS_DEMO_MODE = true;
+    const STORAGE_KEY = 'rekapkos_v1_state';
+
+    const SAMPLE_RECEIPT_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="420" height="520" viewBox="0 0 420 520">
+        <rect width="420" height="520" fill="#F8FAFC"/>
+        <rect x="30" y="30" width="360" height="460" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+        <rect x="30" y="30" width="360" height="84" rx="18" fill="#0F172A"/>
+        <text x="210" y="68" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="18" font-weight="bold">BUKTI TRANSFER BERHASIL</text>
+        <text x="210" y="92" text-anchor="middle" fill="#94A3B8" font-family="sans-serif" font-size="12">m-Banking • 28 Des 2026 • 19:42 WIB</text>
+        <text x="210" y="160" text-anchor="middle" fill="#64748B" font-family="sans-serif" font-size="13">Nominal Transfer</text>
+        <text x="210" y="198" text-anchor="middle" fill="#059669" font-family="sans-serif" font-size="30" font-weight="bold">Rp 850.000</text>
+        <line x1="60" y1="230" x2="360" y2="230" stroke="#E2E8F0" stroke-dasharray="6,6"/>
+        <text x="60" y="270" fill="#64748B" font-family="sans-serif" font-size="13">Penerima</text>
+        <text x="360" y="270" text-anchor="end" fill="#0F172A" font-family="sans-serif" font-size="13" font-weight="bold">H. Bambang Wijaya</text>
+        <text x="60" y="310" fill="#64748B" font-family="sans-serif" font-size="13">Bank Tujuan</text>
+        <text x="360" y="310" text-anchor="end" fill="#0F172A" font-family="sans-serif" font-size="13" font-weight="bold">BCA • 1234567890</text>
+        <text x="60" y="350" fill="#64748B" font-family="sans-serif" font-size="13">Berita</text>
+        <text x="360" y="350" text-anchor="end" fill="#0F172A" font-family="sans-serif" font-size="13" font-weight="bold">Kos Kamar A2 Des</text>
+        <rect x="60" y="400" width="300" height="52" rx="12" fill="#ECFDF5"/>
+        <text x="210" y="431" text-anchor="middle" fill="#047857" font-family="sans-serif" font-size="13" font-weight="bold">Status: Transaksi Berhasil</text>
+      </svg>
+    `);
+
+    const DEFAULT_STATE = {
+      kos: {
+        nama: 'Kos Melati Malang',
+        nama_pemilik: 'H. Bambang Wijaya',
+        nomor_wa: '6281234567890',
+        nama_bank: 'BCA',
+        nomor_rekening: '1234567890',
+        atas_nama_rekening: 'Bambang Wijaya',
+        periode: 'Desember 2026'
+      },
+      rooms: [
+        {
+          id: 'r1',
+          nama_kamar: 'Kamar A1',
+          tarif: 850000,
+          jatuh_tempo: '5 Des',
+          link_kode: 'm7x9k2p4q8r1',
+          penghuni: { nama: 'Dimas Pratama', wa: '6281200011122', aktif: true },
+          status: 'belum_bayar',
+          alasan_tolak: '',
+          bukti: null
+        },
+        {
+          id: 'r2',
+          nama_kamar: 'Kamar A2',
+          tarif: 850000,
+          jatuh_tempo: '5 Des',
+          link_kode: 'b3n8v5c1x4z9',
+          penghuni: { nama: 'Rina Kusuma', wa: '6281200033344', aktif: true },
+          status: 'menunggu_cek',
+          alasan_tolak: '',
+          bukti: {
+            nominal: 850000,
+            catatan: 'Sudah transfer ya Pak, atas nama Rina.',
+            url: SAMPLE_RECEIPT_SVG,
+            waktu: 'Hari ini, 10:15'
+          }
+        },
+        {
+          id: 'r3',
+          nama_kamar: 'Kamar A3',
+          tarif: 900000,
+          jatuh_tempo: '10 Des',
+          link_kode: 'w2e4r6t8y0u1',
+          penghuni: { nama: 'Fajar Hidayat', wa: '6281200055566', aktif: true },
+          status: 'lunas',
+          alasan_tolak: '',
+          bukti: {
+            nominal: 900000,
+            catatan: 'Lunas Desember.',
+            url: SAMPLE_RECEIPT_SVG,
+            waktu: '26 Des, 14:20'
+          }
+        },
+        {
+          id: 'r4',
+          nama_kamar: 'Kamar B1',
+          tarif: 750000,
+          jatuh_tempo: '5 Des',
+          link_kode: 'k9j8h7g6f5d4',
+          penghuni: null,
+          status: 'kosong',
+          alasan_tolak: '',
+          bukti: null
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_STATE;
+    let currentFilter = 'semua';
+    let activeRoomId = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function randomCode(len = 12) {
+      const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-2');
+      t.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        t.classList.add('opacity-0', 'translate-y-2');
+        t.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // ==================== SWITCH VIEW & HEADER ADAPTIF ====================
+    function switchView(mode, roomId = null) {
+      const ownerView = document.getElementById('ownerView');
+      const tenantView = document.getElementById('tenantView');
+      const btnOwner = document.getElementById('switchOwner');
+      const btnTenant = document.getElementById('switchTenant');
+      const headerContainer = document.getElementById('headerContainer');
+
+      if (mode === 'owner') {
+        ownerView.classList.remove('hidden');
+        tenantView.classList.add('hidden');
+        headerContainer.classList.remove('max-w-md');
+        headerContainer.classList.add('max-w-5xl');
+        btnOwner.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition';
+        btnTenant.className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition';
+        renderOwnerView();
+      } else {
+        ownerView.classList.add('hidden');
+        tenantView.classList.remove('hidden');
+        headerContainer.classList.remove('max-w-5xl');
+        headerContainer.classList.add('max-w-md');
+        btnTenant.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition';
+        btnOwner.className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition';
+        populateTenantSelector(roomId || state.rooms[0].id);
+      }
+    }
+
+    // ==================== RENDER PEMILIK ====================
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'filter-chip px-4 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white whitespace-nowrap';
+        } else {
+          btn.className = 'filter-chip px-4 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap';
+        }
+      });
+      renderOwnerView();
+    }
+
+    function renderOwnerView() {
+      document.getElementById('ownerKosName').textContent = state.kos.nama;
+      document.getElementById('ownerPeriodLabel').textContent = 'Periode ' + state.kos.periode;
+
+      const countBelum = state.rooms.filter(r => r.status === 'belum_bayar').length;
+      const countCek = state.rooms.filter(r => r.status === 'menunggu_cek').length;
+      const countLunas = state.rooms.filter(r => r.status === 'lunas').length;
+
+      document.getElementById('countBelum').textContent = countBelum;
+      document.getElementById('countCek').textContent = countCek;
+      document.getElementById('countLunas').textContent = countLunas;
+
+      const list = document.getElementById('roomList');
+      const filtered = state.rooms.filter(r => {
+        if (currentFilter === 'semua') return true;
+        return r.status === currentFilter;
+      });
+
+      document.getElementById('roomCountLabel').textContent = `Menampilkan ${filtered.length} dari ${state.rooms.length} kamar`;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="col-span-full soft-card rounded-2xl p-8 text-center">
+            <p class="text-sm font-medium text-slate-600">Tidak ada kamar pada filter ini.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(room => {
+        let cardAccent = '';
+        let badge = '';
+        let actionBtn = '';
+
+        if (room.status === 'belum_bayar') {
+          badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-100"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Belum Bayar</span>`;
+          const waText = encodeURIComponent(`Halo ${room.penghuni.nama}, pengingat sewa ${room.nama_kamar} (${state.kos.nama}) periode ${state.kos.periode} sebesar ${formatRupiah(room.tarif)}.\n\nSilakan cek & kirim bukti transfer di link resmi kamar:\nhttps://rekapkos.id/k/${room.link_kode}`);
+          actionBtn = `<a href="https://wa.me/${room.penghuni.wa}?text=${waText}" target="_blank" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Kirim WA</a>`;
+        } else if (room.status === 'menunggu_cek') {
+          // Kartu & tombol dibuat kontras agar langsung menarik perhatian pemilik
+          cardAccent = 'border-l-4 border-l-amber-400 bg-amber-50/20';
+          badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Perlu Dicek</span>`;
+          actionBtn = `
+            <button onclick="openVerifyModal('${room.id}')" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 shadow-sm ring-2 ring-amber-200">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              Cek Bukti
+            </button>
+          `;
+        } else if (room.status === 'lunas') {
+          badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Lunas</span>`;
+          const waReceipt = encodeURIComponent(`Terima kasih ${room.penghuni.nama}, pembayaran sewa ${room.nama_kamar} (${state.kos.nama}) periode ${state.kos.periode} sebesar ${formatRupiah(room.tarif)} sudah kami terima dan berstatus *Lunas*.`);
+          actionBtn = `<a href="https://wa.me/${room.penghuni.wa}?text=${waReceipt}" target="_blank" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold hover:bg-emerald-100">Tanda Terima</a>`;
+        } else {
+          badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">Kamar Kosong</span>`;
+          actionBtn = ``;
+        }
+
+        return `
+          <div class="soft-card rounded-2xl p-4 flex flex-col justify-between space-y-3.5 ${cardAccent}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">${room.nama_kamar}</h3>
+                  ${badge}
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  ${room.penghuni ? room.penghuni.nama : 'Belum ada penghuni aktif'}
+                  ${room.penghuni ? ` • Jatuh tempo ${room.jatuh_tempo}` : ''}
+                </p>
+              </div>
+              <button onclick="openRoomMenu('${room.id}')" aria-label="Menu kamar" class="w-8 h-8 -mr-1.5 -mt-1 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 shrink-0">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/></svg>
+              </button>
+            </div>
+
+            <div class="flex items-end justify-between pt-2.5 border-t border-slate-100">
+              <div>
+                <span class="text-[11px] text-slate-400 block">Nominal Sewa</span>
+                <span class="text-lg font-bold tracking-tight text-slate-900">${formatRupiah(room.tarif)}</span>
+              </div>
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== AKSI PEMILIK ====================
+    function generateMonthlyBills() {
+      let updated = 0;
+      state.rooms.forEach(r => {
+        if (r.penghuni && r.penghuni.aktif && r.status === 'lunas') {
+          r.status = 'belum_bayar';
+          r.bukti = null;
+          r.alasan_tolak = '';
+          updated++;
+        }
+      });
+      saveState();
+      renderOwnerView();
+      if (updated > 0) {
+        showToast(`${updated} tagihan kamar aktif berhasil dibuat.`);
+      } else {
+        showToast('Semua kamar aktif sudah memiliki tagihan berjalan.');
+      }
+    }
+
+    function copyGroupReminder() {
+      const unpaid = state.rooms.filter(r => r.status === 'belum_bayar');
+      const text = `Halo teman-teman ${state.kos.nama}, pengingat pembayaran sewa periode ${state.kos.periode}.\n\nSilakan transfer ke rekening resmi:\n${state.kos.nama_bank} ${state.kos.nomor_rekening} a.n. ${state.kos.atas_nama_rekening}\n\nLalu unggah bukti transfer melalui Link Kamar masing-masing ya (bisa cek di stiker pintu kamar). Total belum bayar saat ini: ${unpaid.length} kamar. Terima kasih!`;
+      navigator.clipboard?.writeText(text);
+      showToast('Pesan pengingat grup berhasil disalin!');
+    }
+
+    function exportCSV() {
+      const headers = ['Kamar', 'Penghuni', 'Tarif', 'Jatuh Tempo', 'Status', 'Link Kamar'];
+      const rows = state.rooms.map(r => [
+        r.nama_kamar,
+        r.penghuni ? r.penghuni.nama : 'Kosong',
+        r.tarif,
+        r.jatuh_tempo,
+        r.status === 'belum_bayar' ? 'Belum Bayar' : r.status === 'menunggu_cek' ? 'Perlu Dicek' : r.status === 'lunas' ? 'Lunas' : 'Kosong',
+        `/k/${r.link_kode}`
+      ]);
+      const csv = [headers, ...rows].map(e => e.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `RekapKos-${state.kos.periode.replace(' ', '-')}.csv`;
+      a.click();
+      showToast('File CSV berhasil diunduh.');
+    }
+
+    // ==================== MODAL VERIFIKASI ====================
+    function openVerifyModal(roomId) {
+      activeRoomId = roomId;
+      const room = state.rooms.find(r => r.id === roomId);
+      if (!room || !room.bukti) return;
+
+      document.getElementById('verifySubtitle').textContent = `${room.nama_kamar} • ${room.penghuni.nama}`;
+      document.getElementById('verifyImage').src = room.bukti.url;
+      document.getElementById('verifyBillAmount').textContent = formatRupiah(room.tarif);
+      document.getElementById('verifyTransferAmount').textContent = formatRupiah(room.bukti.nominal);
+      document.getElementById('verifyNote').textContent = room.bukti.catatan || '-';
+      document.getElementById('rejectReasonBox').classList.add('hidden');
+      document.getElementById('verifyActionButtons').classList.remove('hidden');
+      document.getElementById('rejectReasonInput').value = '';
+
+      const modal = document.getElementById('verifyModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeVerifyModal() {
+      const modal = document.getElementById('verifyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showRejectBox() {
+      document.getElementById('rejectReasonBox').classList.remove('hidden');
+      document.getElementById('verifyActionButtons').classList.add('hidden');
+    }
+
+    function approvePayment() {
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      if (room) {
+        room.status = 'lunas';
+        room.alasan_tolak = '';
+        saveState();
+        renderOwnerView();
+        closeVerifyModal();
+        showToast(`${room.nama_kamar} ditandai Lunas!`);
+      }
+    }
+
+    function confirmRejectPayment() {
+      const reason = document.getElementById('rejectReasonInput').value.trim() || 'Foto bukti kurang jelas, mohon kirim ulang.';
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      if (room) {
+        room.status = 'belum_bayar';
+        room.alasan_tolak = reason;
+        saveState();
+        renderOwnerView();
+        closeVerifyModal();
+        showToast(`${room.nama_kamar} dikembalikan ke Belum Bayar.`);
+      }
+    }
+
+    // ==================== MODAL MENU KAMAR (TITIK TIGA) ====================
+    function openRoomMenu(roomId) {
+      activeRoomId = roomId;
+      const room = state.rooms.find(r => r.id === roomId);
+      document.getElementById('menuRoomTitle').textContent = room.nama_kamar;
+      document.getElementById('menuRoomTenant').textContent = room.penghuni ? room.penghuni.nama : 'Kamar Kosong';
+      document.getElementById('menuRoomLink').textContent = `/k/${room.link_kode}`;
+      document.getElementById('btnCheckoutTenant').classList.toggle('hidden', !room.penghuni);
+
+      const modal = document.getElementById('roomMenuModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRoomMenu() {
+      const modal = document.getElementById('roomMenuModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyCurrentRoomLink() {
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      navigator.clipboard?.writeText(`https://rekapkos.id/k/${room.link_kode}`);
+      showToast('Link kamar berhasil disalin.');
+    }
+
+    function openRoomAsTenant() {
+      closeRoomMenu();
+      switchView('tenant', activeRoomId);
+    }
+
+    function showQrModal() {
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      closeRoomMenu();
+      document.getElementById('qrRoomTitle').textContent = room.nama_kamar;
+      document.getElementById('qrKosTitle').textContent = state.kos.nama;
+      const targetUrl = encodeURIComponent(`https://rekapkos.id/k/${room.link_kode}`);
+      document.getElementById('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${targetUrl}`;
+      const modal = document.getElementById('qrModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function confirmCheckout() {
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      if (!room) return;
+      const ok = confirm(`Tandai ${room.penghuni.nama} keluar dari ${room.nama_kamar}? Link kamar lama akan otomatis diganti dan tidak bisa dibuka lagi.`);
+      if (ok) {
+        room.penghuni = null;
+        room.status = 'kosong';
+        room.bukti = null;
+        room.alasan_tolak = '';
+        room.link_kode = randomCode(12);
+        saveState();
+        closeRoomMenu();
+        renderOwnerView();
+        showToast('Penghuni keluar & link kamar berhasil diganti.');
+      }
+    }
+
+    // ==================== RENDER PENGHUNI (/k/:link_kode) ====================
+    function populateTenantSelector(selectedId) {
+      const sel = document.getElementById('tenantRoomSelector');
+      sel.innerHTML = state.rooms.map(r => `
+        <option value="${r.id}" ${r.id === selectedId ? 'selected' : ''}>
+          ${r.nama_kamar} (${r.status === 'kosong' ? 'Kosong' : r.status === 'belum_bayar' ? 'Belum Bayar' : r.status === 'menunggu_cek' ? 'Perlu Dicek' : 'Lunas'})
+        </option>
+      `).join('') + `<option value="expired">Link Lama (Sudah Keluar)</option>`;
+      renderTenantView(selectedId);
+    }
+
+    function renderTenantView(roomId) {
+      const container = document.getElementById('tenantContent');
+
+      if (roomId === 'expired') {
+        container.innerHTML = `
+          <div class="soft-card rounded-3xl p-8 text-center space-y-3 mt-4">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-900">Link Sudah Tidak Aktif</h2>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Link kamar ini sudah diperbarui. Jika Anda masih menghuni kamar ini, silakan hubungi pemilik kos untuk mendapatkan link atau QR pintu terbaru.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const room = state.rooms.find(r => r.id === roomId);
+      if (!room) return;
+
+      const headerCard = `
+        <div class="soft-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-2">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                Halaman Resmi Kos
+              </div>
+              <h1 class="text-lg font-bold text-slate-900">${state.kos.nama}</h1>
+              <p class="text-xs text-slate-500">Pemilik: ${state.kos.nama_pemilik} • ${room.nama_kamar}</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] text-slate-500 block">Rekening Resmi (${state.kos.nama_bank})</span>
+              <span class="text-base font-bold font-mono text-slate-900 tracking-wide">${state.kos.nomor_rekening}</span>
+              <span class="text-[11px] text-slate-600 block">a.n. ${state.kos.atas_nama_rekening}</span>
+            </div>
+            <button onclick="navigator.clipboard?.writeText('${state.kos.nomor_rekening}'); showToast('Nomor rekening disalin!');" class="btn-press px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">
+              Salin
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (room.status === 'kosong') {
+        container.innerHTML = headerCard + `
+          <div class="soft-card rounded-3xl p-6 text-center space-y-2">
+            <h2 class="text-sm font-bold text-slate-800">Tidak Ada Tagihan Aktif</h2>
+            <p class="text-xs text-slate-500">Saat ini kamar belum memiliki tagihan berjalan.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (room.status === 'lunas') {
+        container.innerHTML = headerCard + `
+          <div class="soft-card rounded-3xl p-6 text-center space-y-3 border-emerald-100 bg-emerald-50/40">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div>
+              <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Tanda Terima Lunas</span>
+              <h2 class="text-xl font-bold text-slate-900 mt-1">${formatRupiah(room.tarif)}</h2>
+              <p class="text-xs text-slate-600 mt-1">Sewa ${room.nama_kamar} periode ${state.kos.periode} sudah diverifikasi pemilik kos.</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (room.status === 'menunggu_cek') {
+        container.innerHTML = headerCard + `
+          <div class="soft-card rounded-3xl p-6 text-center space-y-3 border-amber-100 bg-amber-50/30">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Bukti Sedang Dicek</h2>
+              <p class="text-xs text-slate-600 mt-1">Nominal tercatat: <b>${formatRupiah(room.bukti.nominal)}</b>. Mohon tunggu pemilik kos memverifikasi bukti transfer Anda.</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const rejectedAlert = room.alasan_tolak ? `
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs text-rose-800 space-y-0.5">
+          <span class="font-bold block">Bukti sebelumnya perlu dikirim ulang:</span>
+          <span>${room.alasan_tolak}</span>
+        </div>
+      ` : '';
+
+      container.innerHTML = headerCard + rejectedAlert + `
+        <div class="soft-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-500 block">Tagihan ${state.kos.periode}</span>
+              <span class="text-2xl font-bold text-slate-900">${formatRupiah(room.tarif)}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700">Belum Bayar</span>
+          </div>
+
+          <form onsubmit="handleTenantUpload(event, '${room.id}')" class="space-y-3.5 pt-2 border-t border-slate-100">
+            <div>
+              <label class="text-xs font-semibold text-slate-700 block mb-1.5">Foto Bukti Transfer</label>
+              <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 hover:bg-slate-100 cursor-pointer transition">
+                <input id="proofFileInput" type="file" accept="image/*" class="hidden" onchange="previewCompressedFile(event)" />
+                <div id="uploadPlaceholder" class="text-center px-4">
+                  <svg class="w-6 h-6 text-slate-400 mx-auto mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  <span class="text-xs font-medium text-slate-600 block">Ketuk untuk pilih foto struk</span>
+                  <span class="text-[10px] text-slate-400">Otomatis diringankan agar hemat kuota</span>
+                </div>
+                <span id="uploadStatusText" class="text-xs font-semibold text-emerald-700 hidden"></span>
+              </label>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-slate-700 block mb-1">Nominal yang Ditransfer</label>
+              <input id="proofAmountInput" type="number" required value="${room.tarif}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-slate-200" />
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-slate-700 block mb-1">Catatan Singkat (Opsional)</label>
+              <input id="proofNoteInput" type="text" placeholder="Contoh: Cicilan pertama / titip teman" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-slate-200" />
+            </div>
+
+            <button id="submitProofBtn" type="submit" class="btn-press w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 shadow-sm">
+              Kirim Bukti Pembayaran
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    let compressedDataUrl = null;
+
+    function previewCompressedFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const statusText = document.getElementById('uploadStatusText');
+      const placeholder = document.getElementById('uploadPlaceholder');
+      placeholder.classList.add('hidden');
+      statusText.classList.remove('hidden');
+      statusText.textContent = 'Sedang meringankan foto...';
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 1000;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          statusText.textContent = `Foto siap dikirim (${file.name})`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleTenantUpload(event, roomId) {
+      event.preventDefault();
+      const btn = document.getElementById('submitProofBtn');
+      const amount = Number(document.getElementById('proofAmountInput').value);
+      const note = document.getElementById('proofNoteInput').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'Mengirim bukti...';
+
+      setTimeout(() => {
+        const room = state.rooms.find(r => r.id === roomId);
+        room.status = 'menunggu_cek';
+        room.alasan_tolak = '';
+        room.bukti = {
+          nominal: amount,
+          catatan: note || 'Sudah transfer sesuai nominal.',
+          url: compressedDataUrl || SAMPLE_RECEIPT_SVG,
+          waktu: 'Baru saja'
+        };
+        compressedDataUrl = null;
+        saveState();
+        populateTenantSelector(roomId);
+        showToast('Bukti berhasil dikirim! Menunggu dicek pemilik.');
+      }, 650);
+    }
+
+    // ==================== INIT ====================
+    if (!IS_DEMO_MODE) {
+      document.getElementById('demoBadge').classList.add('hidden');
+      document.getElementById('demoRoleSwitcher').classList.add('hidden');
+      document.getElementById('demoTenantSelectorBox').classList.add('hidden');
+    }
+    renderOwnerView();
+  </script>
+</body>
+</html>

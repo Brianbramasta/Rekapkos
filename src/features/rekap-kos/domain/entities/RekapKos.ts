@@ -1,0 +1,41 @@
+export type PaymentStatus = 'belum_bayar' | 'menunggu_cek' | 'lunas' | 'kosong';
+
+export interface RoomProof {
+  nominal: number;
+  catatan: string;
+  url: string;
+  waktu: string;
+}
+
+export interface Tenant {
+  nama: string;
+  wa: string;
+  aktif: boolean;
+}
+
+export interface Room {
+  id: string;
+  nama_kamar: string;
+  tarif: number;
+  jatuh_tempo: string;
+  link_kode: string;
+  penghuni: Tenant | null;
+  status: PaymentStatus;
+  alasan_tolak: string;
+  bukti: RoomProof | null;
+}
+
+export interface Kos {
+  nama: string;
+  nama_pemilik: string;
+  nomor_wa: string;
+  nama_bank: string;
+  nomor_rekening: string;
+  atas_nama_rekening: string;
+  periode: string;
+}
+
+export interface RekapKosState {
+  kos: Kos;
+  rooms: Room[];
+}

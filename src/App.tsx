@@ -14,7 +14,7 @@ export default function App() {
 
   return (
     <>
-      <PageMeta title="Boilerplate" description="This is the Boilerplate app" />
+      <PageMeta title="RekapKos" description="Kelola kos dan pembayaran tanpa ribet" />
       <Router>
         <ScrollToTop />
         <AppRoutes />
