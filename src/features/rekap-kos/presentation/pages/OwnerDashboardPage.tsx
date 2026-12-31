@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRekapKosStore } from '../store/useRekapKosStore';
-import type { PaymentStatus, Room } from '../../domain/entities/RekapKos';
+import type { Kos, PaymentStatus, Room } from '../../domain/entities/RekapKos';
 
 const formatRupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
@@ -19,7 +19,7 @@ function Icon({ name, className = 'h-4 w-4' }: { name: 'download' | 'copy' | 'pl
 
 export default function OwnerDashboardPage() {
   const navigate = useNavigate();
-  const { state, approve, reject, generateBills, checkout } = useRekapKosStore();
+  const { state, approve, reject, generateBills, checkout, updateKos, addRoom, updateRoom } = useRekapKosStore();
   const [filter, setFilter] = useState<'semua' | PaymentStatus>('semua');
   const [verifyRoomId, setVerifyRoomId] = useState<string | null>(null);
   const [menuRoomId, setMenuRoomId] = useState<string | null>(null);
@@ -28,6 +28,12 @@ export default function OwnerDashboardPage() {
   const [qrRoomId, setQrRoomId] = useState<string | null>(null);
   const [periodOffset, setPeriodOffset] = useState(0);
   const [historyRoomId, setHistoryRoomId] = useState<string | null>(null);
+  const [manageModal, setManageModal] = useState<'menu' | 'kos' | 'room' | null>(null);
+  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [kosDraft, setKosDraft] = useState<Kos | null>(null);
+  const [roomName, setRoomName] = useState('');
+  const [roomTariff, setRoomTariff] = useState(750000);
+  const [roomDueDay, setRoomDueDay] = useState(5);
 
   const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const basePeriod = new Date(2026, 11, 1);
@@ -125,6 +131,66 @@ export default function OwnerDashboardPage() {
     void copyText(text, 'Pesan pengingat grup berhasil disalin!');
   };
 
+  const openKosSettings = () => {
+    setKosDraft({ ...state.kos });
+    setManageModal('kos');
+  };
+
+  const openAddRoom = () => {
+    setEditingRoomId(null);
+    setRoomName('');
+    setRoomTariff(750000);
+    setRoomDueDay(state.kos.tanggal_jatuh_tempo_default ?? 5);
+    setManageModal('room');
+  };
+
+  const openEditRoom = (room: Room) => {
+    setEditingRoomId(room.id);
+    setRoomName(room.nama_kamar);
+    setRoomTariff(room.tarif);
+    const parsedDueDay = Number(room.jatuh_tempo.match(/\d+/)?.[0]);
+    setRoomDueDay(parsedDueDay >= 1 && parsedDueDay <= 28 ? parsedDueDay : state.kos.tanggal_jatuh_tempo_default ?? 5);
+    setMenuRoomId(null);
+    setManageModal('room');
+  };
+
+  const randomToken = () => {
+    const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    return Array.from({ length: 12 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  };
+
+  const saveRoom = () => {
+    const name = roomName.trim();
+    if (!name) return;
+    const dueDay = Math.min(28, Math.max(1, roomDueDay));
+    if (editingRoomId) {
+      const current = state.rooms.find((room) => room.id === editingRoomId);
+      if (current) {
+        updateRoom(editingRoomId, {
+          ...current,
+          nama_kamar: name,
+          tarif: roomTariff,
+          jatuh_tempo: `${dueDay} Des`,
+        });
+        showToast('Data kamar berhasil diperbarui.');
+      }
+    } else {
+      addRoom({
+        id: `r${Date.now()}`,
+        nama_kamar: name,
+        tarif: roomTariff,
+        jatuh_tempo: `${dueDay} Des`,
+        link_kode: randomToken(),
+        penghuni: null,
+        status: 'kosong',
+        alasan_tolak: '',
+        bukti: null,
+      });
+      showToast('Kamar baru berhasil ditambahkan.');
+    }
+    setManageModal(null);
+  };
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] pb-14 text-slate-900">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
@@ -133,7 +199,7 @@ export default function OwnerDashboardPage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-tight text-white">RK</div>
             <div className="flex items-center gap-2"><span className="text-sm font-semibold tracking-tight">RekapKos</span><span className="hidden rounded-md border border-indigo-200/70 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 sm:inline-flex">Mode Demo</span></div>
           </div>
-          <span className="hidden text-xs font-medium text-slate-400 sm:inline">Panel Pemilik</span>
+          <button onClick={() => setManageModal('menu')} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">Kelola</button>
         </div>
       </header>
 
@@ -216,6 +282,7 @@ export default function OwnerDashboardPage() {
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 p-3.5"><div className="min-w-0"><span className="block text-[11px] font-medium text-slate-500">Link Kamar</span><span className="block truncate font-mono text-xs text-slate-800">/k/{menuRoom.link_kode}</span></div><button onClick={() => void copyText(`https://rekapkos.id/k/${menuRoom.link_kode}`, 'Link kamar berhasil disalin.')} className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold">Salin</button></div>
             <div className="space-y-2">
               {menuRoom.penghuni?.aktif && <button onClick={() => { setMenuRoomId(null); setHistoryRoomId(menuRoom.id); }} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Riwayat Bayar →</button>}
+              <button onClick={() => openEditRoom(menuRoom)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Ubah Kamar →</button>
               <button onClick={() => navigate(`/k/${menuRoom.link_kode}`)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Buka Tampilan Penghuni →</button>
               <button onClick={() => { setMenuRoomId(null); setQrRoomId(menuRoom.id); }} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Lihat Stiker QR Pintu →</button>
               {menuRoom.penghuni && <button onClick={() => { if (window.confirm(`Tandai ${menuRoom.penghuni?.nama} keluar dari ${menuRoom.nama_kamar}?`)) { checkout(menuRoom.id); setMenuRoomId(null); showToast('Penghuni keluar & link kamar berhasil diganti.'); } }} className="w-full rounded-xl border border-rose-100 bg-rose-50/70 p-3 text-left text-sm font-semibold text-rose-700">Penghuni Keluar & Ganti Link Kamar</button>}
@@ -262,6 +329,63 @@ export default function OwnerDashboardPage() {
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+
+      {manageModal === 'menu' && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <div><h3 className="text-base font-bold">Kelola Kos</h3><p className="text-xs text-slate-500">Pengaturan kamar dan informasi kos</p></div>
+              <button onClick={() => setManageModal(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="close" /></button>
+            </div>
+            <div className="space-y-2">
+              <button onClick={openAddRoom} className="w-full rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50"><span className="block text-sm font-semibold">+ Tambah Kamar</span><span className="mt-0.5 block text-[11px] text-slate-500">Buat kamar baru dengan tanggal jatuh tempo bawaan</span></button>
+              <button onClick={openKosSettings} className="w-full rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50"><span className="block text-sm font-semibold">Pengaturan Kos</span><span className="mt-0.5 block text-[11px] text-slate-500">Nama, pemilik, WhatsApp, rekening, dan jatuh tempo</span></button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {manageModal === 'kos' && kosDraft && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between"><div><h3 className="text-base font-bold">Pengaturan Kos</h3><p className="text-xs text-slate-500">Perbarui informasi untuk halaman pemilik dan penghuni</p></div><button onClick={() => setManageModal(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="close" /></button></div>
+            <div className="grid gap-3">
+              {([
+                ['nama', 'Nama Kos'],
+                ['nama_pemilik', 'Nama Pemilik'],
+                ['nomor_wa', 'Nomor WhatsApp'],
+                ['nama_bank', 'Nama Bank'],
+                ['nomor_rekening', 'Nomor Rekening'],
+                ['atas_nama_rekening', 'Atas Nama Rekening'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="text-xs font-semibold text-slate-700">{label}<input value={kosDraft[key]} onChange={(event) => setKosDraft({ ...kosDraft, [key]: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" /></label>
+              ))}
+              <label className="text-xs font-semibold text-slate-700">Tanggal Jatuh Tempo Default
+                <select value={kosDraft.tanggal_jatuh_tempo_default ?? 5} onChange={(event) => setKosDraft({ ...kosDraft, tanggal_jatuh_tempo_default: Number(event.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none">
+                  {Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Tanggal {index + 1}</option>)}
+                </select>
+              </label>
+            </div>
+            <button onClick={() => { updateKos(kosDraft); setManageModal(null); showToast('Pengaturan kos berhasil disimpan.'); }} className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white">Simpan Pengaturan</button>
+          </div>
+        </div>
+      )}
+
+      {manageModal === 'room' && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between"><div><h3 className="text-base font-bold">{editingRoomId ? 'Ubah Kamar' : 'Tambah Kamar'}</h3><p className="text-xs text-slate-500">{editingRoomId ? 'Perbarui data kamar dan jatuh tempo' : 'Kamar baru otomatis mendapat token unik'}</p></div><button onClick={() => setManageModal(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="close" /></button></div>
+            <div className="grid gap-3">
+              <label className="text-xs font-semibold text-slate-700">Nama Kamar<input value={roomName} onChange={(event) => setRoomName(event.target.value)} placeholder="Contoh: Kamar C1" className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" /></label>
+              <label className="text-xs font-semibold text-slate-700">Tarif Bulanan<input type="number" min="0" value={roomTariff} onChange={(event) => setRoomTariff(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" /></label>
+              <label className="text-xs font-semibold text-slate-700">Tanggal Jatuh Tempo
+                <select value={roomDueDay} onChange={(event) => setRoomDueDay(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none">{Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Tanggal {index + 1}</option>)}</select>
+              </label>
+            </div>
+            <button onClick={saveRoom} disabled={!roomName.trim()} className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{editingRoomId ? 'Simpan Perubahan' : 'Tambah Kamar'}</button>
           </div>
         </div>
       )}

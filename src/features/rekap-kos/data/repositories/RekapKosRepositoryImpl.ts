@@ -1,5 +1,5 @@
 import type { IRekapKosRepository } from '../../domain/repositories/RekapKosRepository.interface';
-import type { RekapKosState, Room } from '../../domain/entities/RekapKos';
+import type { Kos, RekapKosState, Room } from '../../domain/entities/RekapKos';
 import { RekapKosMapper } from '../mappers/RekapKosMapper';
 
 const STORAGE_KEY = 'rekapkos_v1_state';
@@ -26,6 +26,7 @@ const defaultState: RekapKosState = {
     nomor_rekening: '1234567890',
     atas_nama_rekening: 'Bambang Wijaya',
     periode: 'Desember 2026',
+    tanggal_jatuh_tempo_default: 5,
   },
   rooms: [
     { id: 'r1', nama_kamar: 'Kamar A1', tarif: 850000, jatuh_tempo: '5 Des', link_kode: 'm7x9k2p4q8r1', penghuni: { nama: 'Dimas Pratama', wa: '6281200011122', aktif: true }, status: 'belum_bayar', alasan_tolak: '', bukti: null },
@@ -44,6 +45,20 @@ export class RekapKosRepositoryImpl implements IRekapKosRepository {
 
   saveState(state: RekapKosState): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  updateKos(kos: Kos): RekapKosState {
+    const state = this.getState();
+    state.kos = { ...kos };
+    this.saveState(state);
+    return state;
+  }
+
+  addRoom(room: Room): RekapKosState {
+    const state = this.getState();
+    state.rooms = [...state.rooms, room];
+    this.saveState(state);
+    return state;
   }
 
   updateRoom(roomId: string, updater: (room: Room) => Room): RekapKosState {

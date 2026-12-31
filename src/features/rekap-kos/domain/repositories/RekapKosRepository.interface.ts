@@ -1,4 +1,4 @@
-import type { RekapKosState, Room } from '../entities/RekapKos';
+import type { Kos, RekapKosState, Room } from '../entities/RekapKos';
 
 export interface IRekapKosRepository {
   getState(): RekapKosState;
@@ -9,4 +9,6 @@ export interface IRekapKosRepository {
   generateBills(): RekapKosState;
   checkout(roomId: string): RekapKosState;
   updateRoom(roomId: string, updater: (room: Room) => Room): RekapKosState;
+  updateKos(kos: Kos): RekapKosState;
+  addRoom(room: Room): RekapKosState;
 }

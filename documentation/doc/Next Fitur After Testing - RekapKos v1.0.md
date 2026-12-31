@@ -46,9 +46,9 @@ flowchart LR
 - [ ] **Indikator progres unggah:** Tampilkan status mengompres dan mengunggah yang jelas agar penghuni di sinyal lemah tidak menekan tombol berkali-kali.
 
 ### D. Pengelolaan Kamar, Kos & Tanggal Jatuh Tempo
-- [ ] **Menu `Kelola` terpisah dari papan utama:** Menampung tombol **+ Tambah Kamar** dan **Pengaturan Kos** supaya layar depan tetap bersih.
-- [ ] **Pengaturan Kos:** Ubah `nama`, `nama_pemilik`, `nomor_wa`, rekening bank, dan `tanggal_jatuh_tempo_default` (`1–28`) tanpa mengubah `slug` otomatis.
-- [ ] **Tambah & ubah kamar:** Otomatis membuat `token_kamar` unik saat kamar ditambah, mengisi jatuh tempo dari nilai bawaan kos, dan mengizinkan perubahan khusus per kamar (`1–28`) lewat menu titik tiga (`⋮`) → **Ubah Kamar**.
+- [x] **Menu `Kelola` terpisah dari papan utama:** Menampung tombol **+ Tambah Kamar** dan **Pengaturan Kos** supaya layar depan tetap bersih. *(Frontend dengan penyimpanan lokal demo.)*
+- [x] **Pengaturan Kos:** Ubah `nama`, `nama_pemilik`, `nomor_wa`, rekening bank, dan `tanggal_jatuh_tempo_default` (`1–28`) tanpa mengubah `slug` otomatis. *(Frontend dengan penyimpanan lokal demo.)*
+- [x] **Tambah & ubah kamar:** Otomatis membuat `token_kamar` unik saat kamar ditambah, mengisi jatuh tempo dari nilai bawaan kos, dan mengizinkan perubahan khusus per kamar (`1–28`) lewat menu titik tiga (`⋮`) → **Ubah Kamar**. *(Frontend dengan penyimpanan lokal demo.)*
 
 > [!info] Kenapa Jatuh Tempo Dibatasi 1–28?
 > Membatasi pilihan tanggal bayar di angka **1 sampai 28** mencegah tanggal rusak pada bulan Februari atau bulan dengan 30 hari tanpa logika kalender tambahan.

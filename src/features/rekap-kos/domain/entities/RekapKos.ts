@@ -33,6 +33,7 @@ export interface Kos {
   nomor_rekening: string;
   atas_nama_rekening: string;
   periode: string;
+  tanggal_jatuh_tempo_default: number;
 }
 
 export interface RekapKosState {

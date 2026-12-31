@@ -4,7 +4,10 @@ import type { RekapKosState } from '../../domain/entities/RekapKos';
 export class RekapKosMapper {
   static toEntity(dto: RekapKosDTO): RekapKosState {
     return {
-      kos: { ...dto.kos },
+      kos: {
+        ...dto.kos,
+        tanggal_jatuh_tempo_default: dto.kos.tanggal_jatuh_tempo_default ?? 5,
+      },
       rooms: dto.rooms.map((room) => ({
         ...room,
         penghuni: room.penghuni ? { ...room.penghuni } : null,
