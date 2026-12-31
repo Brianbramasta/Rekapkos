@@ -5,6 +5,7 @@ export const MapToUser = (dto: UserDTO): User => ({
   id: dto.id,
   name: dto.name,
   email: dto.email,
+  is_admin: dto.is_admin ?? false,
 });
 
 export const MapToAuthSession = (dto: LoginResponseDTO): AuthSession => ({

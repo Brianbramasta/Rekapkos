@@ -24,7 +24,7 @@ export const UseAuth = () => {
       const session = await Login(AuthRepositoryImpl)(credentials);
       setAuthTokens(session.accessToken, session.refreshToken);
       setUser(session.user);
-      navigate('/');
+      navigate(session.user.is_admin ? '/admin' : '/');
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal masuk. Periksa email/password Anda.');

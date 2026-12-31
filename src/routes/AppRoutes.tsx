@@ -3,6 +3,8 @@ import ProtectedOutlet from './ProtectedOutlet';
 import NotFound from '@/pages/OtherPage/NotFound';
 import { OwnerDashboardPage, TenantPaymentPage } from '@/features/rekap-kos';
 import { SignInPage } from '@/features/auth';
+import { SuperAdminPage } from '@/features/super-admin';
+import AdminOutlet from './AdminOutlet';
 
 export default function AppRoutes() {
   return (
@@ -13,6 +15,9 @@ export default function AppRoutes() {
       <Route element={<ProtectedOutlet />}>
         <Route path="/" element={<OwnerDashboardPage />} />
         <Route path="/dashboard" element={<OwnerDashboardPage />} />
+      </Route>
+      <Route element={<AdminOutlet />}>
+        <Route path="/admin" element={<SuperAdminPage />} />
       </Route>
 
       {/* Fallback Route */}

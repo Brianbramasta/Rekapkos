@@ -74,7 +74,9 @@ export default function SignInForm() {
         </Button>
       </form>
       <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-500">
-        <span className="font-semibold text-slate-700">Akun demo:</span> pemilik@rekapkos.id / rekapkos123
+        <span className="font-semibold text-slate-700">Akun demo Pemilik:</span> pemilik@rekapkos.id / rekapkos123
+        <br />
+        <span className="font-semibold text-slate-700">Akun demo Admin:</span> admin@rekapkos.id / admin123
       </div>
     </div>
   );

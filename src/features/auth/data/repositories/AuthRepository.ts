@@ -14,6 +14,18 @@ export const AuthRepositoryImpl: AuthRepository = {
       const dto = await LoginService(MapToLoginRequest(credentials));
       return MapToAuthSession(dto);
     } catch {
+      if (import.meta.env.DEV && credentials.email === 'admin@rekapkos.id' && credentials.password === 'admin123') {
+        return {
+          user: {
+            id: 'demo-admin',
+            name: 'Super Admin',
+            email: credentials.email,
+            is_admin: true,
+          },
+          accessToken: 'rekapkos-demo-admin-token',
+          refreshToken: 'rekapkos-demo-admin-refresh-token',
+        };
+      }
       if (import.meta.env.DEV && credentials.email === 'pemilik@rekapkos.id' && credentials.password === 'rekapkos123') {
         return {
           user: {

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRekapKosStore } from '../store/useRekapKosStore';
+import { UseAuth } from '@/features/auth/presentation/hooks/UseAuth';
 import type { Kos, PaymentStatus, Room } from '../../domain/entities/RekapKos';
 
 const formatRupiah = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
@@ -19,6 +20,7 @@ function Icon({ name, className = 'h-4 w-4' }: { name: 'download' | 'copy' | 'pl
 
 export default function OwnerDashboardPage() {
   const navigate = useNavigate();
+  const { logout } = UseAuth();
   const { state, approve, reject, generateBills, checkout, updateKos, addRoom, updateRoom } = useRekapKosStore();
   const [filter, setFilter] = useState<'semua' | PaymentStatus>('semua');
   const [verifyRoomId, setVerifyRoomId] = useState<string | null>(null);
@@ -278,7 +280,10 @@ export default function OwnerDashboardPage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-tight text-white">RK</div>
             <div className="flex items-center gap-2"><span className="text-sm font-semibold tracking-tight">RekapKos</span><span className="hidden rounded-md border border-indigo-200/70 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 sm:inline-flex">Mode Demo</span></div>
           </div>
-          <button onClick={() => setManageModal('menu')} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">Kelola</button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setManageModal('menu')} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">Kelola</button>
+            <button onClick={() => void logout()} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 shadow-sm">Keluar</button>
+          </div>
         </div>
       </header>
 

@@ -2,6 +2,7 @@ export interface UserDTO {
   id: string;
   name: string;
   email: string;
+  is_admin?: boolean;
 }
 
 export interface LoginResponseDTO {
