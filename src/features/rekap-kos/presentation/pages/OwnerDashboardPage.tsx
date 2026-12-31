@@ -34,6 +34,14 @@ export default function OwnerDashboardPage() {
   const [roomName, setRoomName] = useState('');
   const [roomTariff, setRoomTariff] = useState(750000);
   const [roomDueDay, setRoomDueDay] = useState(5);
+  const [fillRoomId, setFillRoomId] = useState<string | null>(null);
+  const [tenantName, setTenantName] = useState('');
+  const [tenantWa, setTenantWa] = useState('');
+  const [tenantEntryDate, setTenantEntryDate] = useState('2026-12-31');
+  const [tenantDueDay, setTenantDueDay] = useState(5);
+  const [createBillWithTenant, setCreateBillWithTenant] = useState(true);
+  const [fillSuccessRoomId, setFillSuccessRoomId] = useState<string | null>(null);
+  const [editTenantRoomId, setEditTenantRoomId] = useState<string | null>(null);
 
   const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const basePeriod = new Date(2026, 11, 1);
@@ -111,6 +119,9 @@ export default function OwnerDashboardPage() {
 
   const roomAction = (room: Room) => {
     const periodStatus = statusForPeriod(room);
+    if (periodStatus === 'kosong') {
+      return <button onClick={() => openFillTenant(room)} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition active:scale-[0.98]"><Icon name="plus" />Isi Penghuni</button>;
+    }
     if (periodStatus === 'menunggu_cek') {
       return <button onClick={() => setVerifyRoomId(room.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm ring-2 ring-amber-200 transition active:scale-[0.98]"><Icon name="eye" />Cek Bukti</button>;
     }
@@ -154,6 +165,26 @@ export default function OwnerDashboardPage() {
     setManageModal('room');
   };
 
+  const openFillTenant = (room: Room) => {
+    setFillRoomId(room.id);
+    setTenantName('');
+    setTenantWa('');
+    setTenantEntryDate('2026-12-31');
+    const parsedDueDay = Number(room.jatuh_tempo.match(/\d+/)?.[0]);
+    setTenantDueDay(parsedDueDay >= 1 && parsedDueDay <= 28 ? parsedDueDay : state.kos.tanggal_jatuh_tempo_default ?? 5);
+    setCreateBillWithTenant(true);
+  };
+
+  const openEditTenant = (room: Room) => {
+    if (!room.penghuni) return;
+    setEditTenantRoomId(room.id);
+    setTenantName(room.penghuni.nama);
+    setTenantWa(room.penghuni.wa);
+    setTenantEntryDate(room.penghuni.tanggal_masuk ?? '2026-12-31');
+    const parsedDueDay = Number(room.jatuh_tempo.match(/\d+/)?.[0]);
+    setTenantDueDay(parsedDueDay >= 1 && parsedDueDay <= 28 ? parsedDueDay : state.kos.tanggal_jatuh_tempo_default ?? 5);
+  };
+
   const randomToken = () => {
     const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
     return Array.from({ length: 12 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
@@ -189,6 +220,47 @@ export default function OwnerDashboardPage() {
       showToast('Kamar baru berhasil ditambahkan.');
     }
     setManageModal(null);
+  };
+
+  const saveTenant = () => {
+    if (!fillRoomId) return;
+    const current = state.rooms.find((room) => room.id === fillRoomId);
+    if (!current || !tenantName.trim() || !tenantWa.trim()) return;
+    const dueDay = Math.min(28, Math.max(1, tenantDueDay));
+    updateRoom(fillRoomId, {
+      ...current,
+      penghuni: {
+        nama: tenantName.trim(),
+        wa: tenantWa.trim(),
+        aktif: true,
+        tanggal_masuk: tenantEntryDate,
+      },
+      status: createBillWithTenant ? 'belum_bayar' : 'lunas',
+      alasan_tolak: '',
+      bukti: null,
+      jatuh_tempo: `${dueDay} Des`,
+    });
+    setFillRoomId(null);
+    setFillSuccessRoomId(fillRoomId);
+  };
+
+  const saveEditedTenant = () => {
+    if (!editTenantRoomId) return;
+    const current = state.rooms.find((room) => room.id === editTenantRoomId);
+    if (!current?.penghuni || !tenantName.trim() || !tenantWa.trim()) return;
+    const dueDay = Math.min(28, Math.max(1, tenantDueDay));
+    updateRoom(editTenantRoomId, {
+      ...current,
+      penghuni: {
+        ...current.penghuni,
+        nama: tenantName.trim(),
+        wa: tenantWa.trim(),
+        tanggal_masuk: tenantEntryDate,
+      },
+      jatuh_tempo: `${dueDay} Des`,
+    });
+    setEditTenantRoomId(null);
+    showToast('Data penghuni berhasil diperbarui.');
   };
 
   return (
@@ -282,6 +354,7 @@ export default function OwnerDashboardPage() {
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 p-3.5"><div className="min-w-0"><span className="block text-[11px] font-medium text-slate-500">Link Kamar</span><span className="block truncate font-mono text-xs text-slate-800">/k/{menuRoom.link_kode}</span></div><button onClick={() => void copyText(`https://rekapkos.id/k/${menuRoom.link_kode}`, 'Link kamar berhasil disalin.')} className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold">Salin</button></div>
             <div className="space-y-2">
               {menuRoom.penghuni?.aktif && <button onClick={() => { setMenuRoomId(null); setHistoryRoomId(menuRoom.id); }} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Riwayat Bayar →</button>}
+              {menuRoom.penghuni?.aktif && <button onClick={() => openEditTenant(menuRoom)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Ubah Data Penghuni →</button>}
               <button onClick={() => openEditRoom(menuRoom)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Ubah Kamar →</button>
               <button onClick={() => navigate(`/k/${menuRoom.link_kode}`)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Buka Tampilan Penghuni →</button>
               <button onClick={() => { setMenuRoomId(null); setQrRoomId(menuRoom.id); }} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Lihat Stiker QR Pintu →</button>
@@ -387,6 +460,87 @@ export default function OwnerDashboardPage() {
             </div>
             <button onClick={saveRoom} disabled={!roomName.trim()} className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{editingRoomId ? 'Simpan Perubahan' : 'Tambah Kamar'}</button>
           </div>
+        </div>
+      )}
+
+      {editTenantRoomId && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <div><h3 className="text-base font-bold">Ubah Data Penghuni</h3><p className="text-xs text-slate-500">{state.rooms.find((room) => room.id === editTenantRoomId)?.nama_kamar}</p></div>
+              <button onClick={() => setEditTenantRoomId(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="close" /></button>
+            </div>
+            <div className="grid gap-3">
+              <label className="text-xs font-semibold text-slate-700">Nama Penghuni *
+                <input value={tenantName} onChange={(event) => setTenantName(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Nomor WhatsApp *
+                <input value={tenantWa} onChange={(event) => setTenantWa(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Tanggal Masuk
+                <input type="date" value={tenantEntryDate} onChange={(event) => setTenantEntryDate(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Tanggal Jatuh Tempo Kamar
+                <select value={tenantDueDay} onChange={(event) => setTenantDueDay(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none">
+                  {Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Tanggal {index + 1}</option>)}
+                </select>
+              </label>
+              <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800">
+                Jika penghuni berganti orang, gunakan menu <strong>Penghuni Keluar &amp; Ganti Link Kamar</strong> agar riwayat tagihan tidak tercampur.
+              </p>
+            </div>
+            <button onClick={saveEditedTenant} disabled={!tenantName.trim() || !tenantWa.trim()} className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Simpan Perubahan</button>
+          </div>
+        </div>
+      )}
+
+      {fillRoomId && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <div><h3 className="text-base font-bold">Isi Penghuni</h3><p className="text-xs text-slate-500">{state.rooms.find((room) => room.id === fillRoomId)?.nama_kamar}</p></div>
+              <button onClick={() => setFillRoomId(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="close" /></button>
+            </div>
+            <div className="grid gap-3">
+              <label className="text-xs font-semibold text-slate-700">Nama Penghuni *
+                <input value={tenantName} onChange={(event) => setTenantName(event.target.value)} placeholder="Contoh: Ahmad Fauzi" className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Nomor WhatsApp *
+                <input value={tenantWa} onChange={(event) => setTenantWa(event.target.value)} placeholder="Contoh: 6281234567890" className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-slate-200" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Tanggal Masuk
+                <input type="date" value={tenantEntryDate} onChange={(event) => setTenantEntryDate(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Tanggal Jatuh Tempo Kamar
+                <select value={tenantDueDay} onChange={(event) => setTenantDueDay(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal outline-none">
+                  {Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>Tanggal {index + 1}</option>)}
+                </select>
+              </label>
+              <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                <input type="checkbox" checked={createBillWithTenant} onChange={(event) => setCreateBillWithTenant(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300" />
+                <span><span className="block text-xs font-semibold text-slate-800">Sekalian buat tagihan bulan ini</span><span className="mt-0.5 block text-[11px] text-slate-500">Penghuni baru langsung memiliki tagihan berjalan.</span></span>
+              </label>
+            </div>
+            <button onClick={saveTenant} disabled={!tenantName.trim() || !tenantWa.trim()} className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Simpan Penghuni</button>
+          </div>
+        </div>
+      )}
+
+      {fillSuccessRoomId && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          {(() => {
+            const room = state.rooms.find((item) => item.id === fillSuccessRoomId);
+            if (!room?.penghuni) return null;
+            const welcomeText = encodeURIComponent(`Halo ${room.penghuni.nama}, selamat datang di ${state.kos.nama}. Link kamar ${room.nama_kamar} Anda:\nhttps://rekapkos.id/k/${room.link_kode}\n\nSilakan cek tagihan dan kirim bukti pembayaran melalui link tersebut.`);
+            return (
+              <div className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-5 text-center shadow-2xl sm:rounded-3xl">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-700">✓</div>
+                <div><h3 className="text-base font-bold">Penghuni Berhasil Ditambahkan</h3><p className="mt-1 text-xs text-slate-500">{room.nama_kamar} • {room.penghuni.nama}</p></div>
+                <a href={`https://wa.me/${room.penghuni.wa}?text=${welcomeText}`} target="_blank" rel="noreferrer" className="block w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white">Kirim Link Kamar ke WA</a>
+                <button onClick={() => setFillSuccessRoomId(null)} className="w-full rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700">Tutup</button>
+              </div>
+            );
+          })()}
         </div>
       )}
 

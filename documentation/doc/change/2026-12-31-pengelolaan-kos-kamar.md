@@ -53,6 +53,24 @@ Melalui menu titik tiga kartu kamar, pemilik dapat memilih **Ubah Kamar** untuk 
 
 Perubahan tanggal tetap dibatasi pada rentang `1–28`.
 
+## Isi dan Ubah Penghuni
+
+Kartu kamar kosong menampilkan tombol utama **+ Isi Penghuni**.
+
+Form penghuni baru berisi:
+
+- Nama penghuni
+- Nomor WhatsApp
+- Tanggal masuk
+- Tanggal jatuh tempo khusus kamar
+- Checkbox **Sekalian buat tagihan bulan ini**
+
+Setelah disimpan, prototipe menampilkan opsi **Kirim Link Kamar ke WA** menggunakan `token_kamar` kamar tersebut.
+
+Untuk koreksi data penghuni aktif, menu titik tiga menyediakan **Ubah Data Penghuni**. Edit ini tidak mengubah `token_kamar`.
+
+Jika penghuni benar-benar berganti, pemilik harus memakai menu **Penghuni Keluar & Ganti Link Kamar** agar riwayat tidak tercampur dengan data penghuni lama.
+
 ## Integrasi Data
 
 Tampilan terkoneksi ke Zustand store dan repository lokal:

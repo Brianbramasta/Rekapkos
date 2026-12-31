@@ -11,6 +11,7 @@ export interface Tenant {
   nama: string;
   wa: string;
   aktif: boolean;
+  tanggal_masuk?: string;
 }
 
 export interface Room {
