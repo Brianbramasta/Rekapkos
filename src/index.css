@@ -12,6 +12,73 @@ layer(base);
   }
 }
 
+@media print {
+  @page {
+    size: 80mm 80mm;
+    margin: 4mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #qr-print-area,
+  #qr-print-area * {
+    visibility: visible;
+  }
+
+  #qr-print-area {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+  }
+
+  #qr-print-area .qr-sticker {
+    width: 72mm;
+    min-height: 72mm;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 5mm;
+    border: 1.5px solid #0f172a;
+    border-radius: 4mm;
+    background: #ffffff;
+    color: #0f172a;
+    text-align: center;
+  }
+
+  #qr-print-area .qr-kos,
+  #qr-print-area .qr-room {
+    display: block;
+  }
+
+  #qr-print-area .qr-kos {
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  #qr-print-area .qr-room {
+    margin-top: 1mm;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  #qr-print-area img {
+    display: block;
+    width: 48mm;
+    height: 48mm;
+    margin: 3mm auto 2mm;
+  }
+
+  #qr-print-area p {
+    margin: 0;
+    font-size: 9px;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {

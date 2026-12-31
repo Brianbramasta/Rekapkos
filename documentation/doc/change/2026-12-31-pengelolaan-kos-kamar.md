@@ -71,6 +71,25 @@ Untuk koreksi data penghuni aktif, menu titik tiga menyediakan **Ubah Data Pengh
 
 Jika penghuni benar-benar berganti, pemilik harus memakai menu **Penghuni Keluar & Ganti Link Kamar** agar riwayat tidak tercampur dengan data penghuni lama.
 
+## Cetak Stiker QR Pintu
+
+Menu titik tiga kartu kamar menyediakan pilihan **Cetak Stiker QR Pintu**.
+
+Modal menampilkan pratinjau QR berdasarkan URL:
+
+```text
+<origin>/k/<token_kamar>
+```
+
+Tombol **Cetak Stiker** memanggil dialog cetak browser dengan format khusus `80mm x 80mm`. Area cetak berisi:
+
+- Nama kos
+- Nama atau nomor kamar
+- QR link kamar
+- Teks instruksi untuk penghuni
+
+QR selalu memakai `token_kamar` terbaru pada state kamar. Saat penghuni keluar dan token kamar diganti, stiker berikutnya otomatis memakai token baru.
+
 ## Integrasi Data
 
 Tampilan terkoneksi ke Zustand store dan repository lokal:

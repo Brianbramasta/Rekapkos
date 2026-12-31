@@ -55,7 +55,7 @@ flowchart LR
 > Membatasi pilihan tanggal bayar di angka **1 sampai 28** mencegah tanggal rusak pada bulan Februari atau bulan dengan 30 hari tanpa logika kalender tambahan.
 
 ### E. Operasional & Pendukung Pemilik
-- [ ] **Cetak stiker QR per kamar:** Buat kode QR dari `/k/:token_kamar` untuk ditempel di balik pintu kamar (ikut berubah saat **Penghuni Keluar & Ganti Link Kamar** dijalankan).
+- [x] **Cetak stiker QR per kamar:** Buat kode QR dari `/k/:token_kamar` untuk ditempel di balik pintu kamar (ikut berubah saat **Penghuni Keluar & Ganti Link Kamar** dijalankan). *(Frontend dengan pratinjau dan layout cetak 80mm.)*
 - [ ] **Ekspor rekap CSV asli:** Unduh rekap tagihan bulanan ke file `.csv` langsung dari data database.
 - [ ] **Perintah Artisan onboarding admin:** Buat akun pemilik kos baru, data kos awal, dan penanda status uji coba/langganan lewat CLI tanpa membangun halaman super-admin dulu.
 

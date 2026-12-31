@@ -263,6 +263,13 @@ export default function OwnerDashboardPage() {
     showToast('Data penghuni berhasil diperbarui.');
   };
 
+  const getRoomUrl = (room: Room) => `${window.location.origin}/k/${room.link_kode}`;
+
+  const printQrSticker = () => {
+    if (!qrRoom) return;
+    window.print();
+  };
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] pb-14 text-slate-900">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
@@ -357,7 +364,7 @@ export default function OwnerDashboardPage() {
               {menuRoom.penghuni?.aktif && <button onClick={() => openEditTenant(menuRoom)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Ubah Data Penghuni →</button>}
               <button onClick={() => openEditRoom(menuRoom)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Ubah Kamar →</button>
               <button onClick={() => navigate(`/k/${menuRoom.link_kode}`)} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Buka Tampilan Penghuni →</button>
-              <button onClick={() => { setMenuRoomId(null); setQrRoomId(menuRoom.id); }} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Lihat Stiker QR Pintu →</button>
+              <button onClick={() => { setMenuRoomId(null); setQrRoomId(menuRoom.id); }} className="w-full rounded-xl border border-slate-100 p-3 text-left text-sm font-medium hover:bg-slate-50">Cetak Stiker QR Pintu →</button>
               {menuRoom.penghuni && <button onClick={() => { if (window.confirm(`Tandai ${menuRoom.penghuni?.nama} keluar dari ${menuRoom.nama_kamar}?`)) { checkout(menuRoom.id); setMenuRoomId(null); showToast('Penghuni keluar & link kamar berhasil diganti.'); } }} className="w-full rounded-xl border border-rose-100 bg-rose-50/70 p-3 text-left text-sm font-semibold text-rose-700">Penghuni Keluar & Ganti Link Kamar</button>}
             </div>
           </div>
@@ -545,7 +552,37 @@ export default function OwnerDashboardPage() {
       )}
 
       {qrRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"><div className="w-full max-w-xs space-y-4 rounded-3xl bg-white p-6 text-center shadow-2xl"><span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stiker QR Pintu</span><h3 className="mt-0.5 text-lg font-bold">{qrRoom.nama_kamar}</h3><p className="text-xs text-slate-500">{state.kos.nama}</p><div className="mx-auto flex h-44 w-44 items-center justify-center rounded-2xl border-2 border-slate-900 bg-white p-3"><img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`https://rekapkos.id/k/${qrRoom.link_kode}`)}`} alt="QR kamar" className="h-full w-full" /></div><button onClick={() => setQrRoomId(null)} className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white">Tutup</button></div></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-xs space-y-4 rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stiker QR Pintu</span>
+            <h3 className="mt-0.5 text-lg font-bold">{qrRoom.nama_kamar}</h3>
+            <p className="text-xs text-slate-500">{state.kos.nama}</p>
+            <div className="mx-auto flex h-44 w-44 items-center justify-center rounded-2xl border-2 border-slate-900 bg-white p-3">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(getRoomUrl(qrRoom))}`}
+                alt={`QR link ${qrRoom.nama_kamar}`}
+                className="h-full w-full"
+              />
+            </div>
+            <p className="break-all text-[10px] leading-relaxed text-slate-400">{getRoomUrl(qrRoom)}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => setQrRoomId(null)} className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-700">Tutup</button>
+              <button onClick={printQrSticker} className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white">Cetak Stiker</button>
+            </div>
+          </div>
+
+          <section id="qr-print-area" className="hidden">
+            <div className="qr-sticker">
+              <span className="qr-kos">{state.kos.nama}</span>
+              <span className="qr-room">{qrRoom.nama_kamar}</span>
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=${encodeURIComponent(getRoomUrl(qrRoom))}`}
+                alt={`QR link ${qrRoom.nama_kamar}`}
+              />
+              <p>Scan untuk melihat tagihan kamar</p>
+            </div>
+          </section>
+        </div>
       )}
 
       {toast && <div className="fixed bottom-5 left-1/2 z-[60] -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">{toast}</div>}
